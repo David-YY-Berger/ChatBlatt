@@ -18,8 +18,32 @@ population or restore is a separate, explicitly authorized operation.
 | [7. Cloud, infrastructure as code, production choices](07-cloud-production.md) | AWS/GCP concepts, OpenTofu, free/cheap hosting | None for study; Parts 1–3 for deployment decisions | An evidence-based hosting decision without surprise bills |
 
 **Suggested order:** 1 → 2 → 4, then 3 → 5. Do 6 alongside them and 7 whenever
-interested. A smaller first slice is 1 + 2 + the test-only portion of 4. A module
-marked as dependent on another can still be read independently.
+interested. Part 4 should teach the CI/CD path end to end, not stop at test-only CI;
+tests and deployment gates are staged as the prerequisites become safe. Part 6
+includes a future test-inventory and smoke-test review before any suite is run.
+A module marked as dependent on another can still be read independently.
+
+## Agreed direction
+
+- Keep the public app on Streamlit Community Cloud; measure requirements before
+  choosing any fallback. Remove the Fly.io deployment workflow, but preserve the
+  existing Railway-compatible Docker path so Railway can be restored if wanted.
+- The desired MCP destination is the Streamlit testing environment. Treat this as a
+  feasibility task: the standalone Streamlit Community Cloud entrypoint does not
+  itself expose the existing `/mcp` endpoint. Do not claim MCP is hosted there until
+  it is implemented and verified.
+- The owner plans to provide credentials for a completely separate testing
+  database. Until its target, permissions and app configuration are verified, the
+  current testing site remains **not isolated**; never substitute production.
+- Learn CI/CD progressively, including a real release gate even if it is more than
+  the app strictly needs. Keep the work strictly $0. Before selecting or running CI
+  tests, prepare an organized inventory of existing tests, risks and candidates for
+  the owner's review.
+- The existing manual database backup process is acceptable. Document and verify
+  that process and practice restore only on a disposable target; do not assume an
+  automatic or provider backup exists.
+- Include local Kubernetes and cloud/IaC learning where useful, but keep exercises
+  local or conceptual unless a separate no-charge boundary is proven.
 
 ## Current starting point
 
@@ -40,19 +64,21 @@ marked as dependent on another can still be read independently.
   deployment**, not three independent servers. `Faiss` contains both FAISS and BM25
   GridFS data. Current source data is Tanach and Babylonian Talmud; later additions
   change capacity, compatibility, and search testing requirements.
-- A Streamlit testing site exists and suppresses analytics, but it does not have a
-  separate database. A different hostname or `admin=true` is not database isolation
-  or access control.
+- A Streamlit testing site exists and suppresses analytics, but it currently shares
+  the production database. A separate testing database is planned; a different
+  hostname or `admin=true` is not database isolation or access control.
 - `DBFactory` hardcodes the Atlas host; app calls use `get_prod_db_mongo()` and a
   process-wide `DBapiMongoDB` singleton. Simply supplying different credentials or
   a different site URL does not select a different database server.
-- The repository already has a Dockerfile for Railway's nginx + Streamlit + optional
-  MCP setup, frontend unit tests, and a GitHub Actions workflow that attempts to deploy
-  to Fly on pushes to `main`. That workflow is not an app test workflow. Check its
-  actual enablement and billing before changing it.
-- The Streamlit site can remain public while Railway is removed, but the currently
-  documented remote MCP endpoint is hosted on Railway. Removing Railway removes that
-  endpoint unless it is separately replaced.
+- The repository has a Dockerfile for Railway's nginx + Streamlit + optional MCP
+  setup and frontend unit tests. The Fly deployment workflow was present and GitHub
+  reported it active; its latest run failed. It is being removed by this plan, not
+  treated as a test or release gate. The deletion must reach GitHub before the remote
+  workflow is gone; verify its status and check whether its token or Fly service is
+  used elsewhere before revoking credentials or retiring resources.
+- The Streamlit site can remain public while Railway is removed. The desired MCP
+  target is the Streamlit testing environment, but hosting feasibility and a working
+  endpoint must be demonstrated before Railway's endpoint is considered replaced.
 
 For podcast generation: the app's website, backend logic, database and search indexes
 are the focus of the DevOps exercises. The pipeline is background context, not a

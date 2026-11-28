@@ -31,12 +31,14 @@ must be measured, not assumed small.
    and ports. Build locally and inspect image size and layers. Use personal-use
    Docker Desktop if its current license applies, or another compatible free
    container runtime; see [Docker Desktop license](https://docs.docker.com/subscription-billing/desktop-license/).
-2. Decide whether to retain the combined image for a lesson or add a lean
-   Streamlit-only local image/target. Do not break the existing entrypoint silently.
-   Exclude `.env`, secrets, backups, virtual environments and generated data via
-   an audited build context/`.dockerignore`. Never bake credentials into an image.
+2. Keep the existing combined image and entrypoint intact as the Railway return
+   path. If useful for Streamlit-only learning, add a separate image/target rather
+   than changing or replacing the existing one. Exclude `.env`, secrets, backups,
+   virtual environments and generated data via an audited build context/`.dockerignore`.
+   Never bake credentials into an image.
 3. Run a local container with non-production configuration and explicitly published
-   loopback port. Pass secrets via an untracked local mechanism, not image build
+   loopback port. Keep a Streamlit-only learning target separate from the Railway-
+   compatible image. Pass secrets via an untracked local mechanism, not image build
    arguments, committed Compose files, terminal transcripts or logs. Container
    environment values can still be inspected by local administrators.
 4. Optionally add a Compose file with app + Mongo and a **named local development
@@ -80,8 +82,10 @@ The online app is Python and Streamlit, with backend logic in the same applicati
 process. MongoDB stores passages in `Sources`, entities and relationships in
 `Graphs`, and FAISS semantic and BM25 keyword search indexes in `Faiss`. Tanach and
 Babylonian Talmud are currently populated; Talmud Yerushalmi, Midrash and Mishna
-are planned. The user intends to retire Railway and keep the Streamlit-hosted site.
-The existing Docker image starts Streamlit and nginx, with an optional separate MCP
-process; Community Cloud runs the Streamlit entrypoint directly. A local
-fixture-backed container setup described above is a learning goal, not an already
-isolated test environment.
+are planned. The user intends to keep the Streamlit-hosted site and retire Railway,
+but wants the existing combined Docker deployment path preserved in case Railway is
+needed again. The current image starts Streamlit and nginx, with an optional separate
+MCP process; Community Cloud runs the Streamlit entrypoint directly. The desired MCP
+target is the testing environment, subject to feasibility. A local fixture-backed
+container setup described above is a learning goal, not an already isolated test
+environment.

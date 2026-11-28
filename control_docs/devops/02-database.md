@@ -28,14 +28,14 @@ selection change, not merely a different deployment name. Review the existing
 
 ## Tasks
 
-1. **Choose the boundary.** Start with a separate local Mongo instance for development
-   and CI; optionally add a separate free Atlas cluster/project for hosted staging
-   if eligible and the fixture fits. Verify current provider limits and account
-   eligibility; don't assume another free cluster is available. If hosted staging
-   must temporarily share a cluster, use *different logical DB names and scoped
-   users*, explicitly configure all three DB mappings, and recognize the weaker
-   isolation, shared quota and configuration-error risk. Do not label same database
-   names with a different login as isolation.
+1. **Choose the boundary.** The owner plans to provide credentials for a completely
+   separate testing database. Confirm it fits the strict $0 limit before use; if
+   creating or accessing it requires a paid plan, trial or billable resource, stop
+   and use a separate local Mongo target instead. Verify its actual server/cluster
+   and logical database targets, scope and permissions before connecting the app.
+   Use a separate local Mongo target for development and CI where practical. Do not
+   use production for tests, and do not call a new login or database name "isolated"
+   without verifying the target and access boundary.
 2. **Design configuration.** Select an explicit non-secret environment and Mongo
    target/URI per deployment; store credentials in the host's secret manager, not
    Git, test artifacts, command lines or logs. Support a local `mongodb://` target
@@ -54,7 +54,8 @@ selection change, not merely a different deployment name. Review the existing
    unexpected environment, and production-target use in destructive test setup fail
    before connection or writes. Address every app call to `get_prod_db_mongo()` and
    ensure other consumers retain their intended behavior.
-5. **Create a small, synthetic fixture** with linked source passages, metadata,
+5. After the owner reviews the organized test inventory in Part 4, **create a small,
+   synthetic fixture** with linked source passages, metadata,
    entities and relationships, English/Hebrew, and relevant search indexes in both
    languages. Avoid copying real/private data or committing large DB dumps. Include
    representative TN/BT now; later add representative JT/MD/MS and verify book and
@@ -71,9 +72,12 @@ selection change, not merely a different deployment name. Review the existing
 
 ## Recovery exercise
 
-Before any destructive repopulation or migration, agree on acceptable **RPO** (how
-much data loss, measured in time) and **RTO** (time to recover). Take a consistent
-backup across all three logical DBs and both GridFS buckets; quiesce writes or use a
+The owner's existing **manual database backup process is acceptable** for this plan;
+do not assume or introduce a paid/automatic backup service. Document how it works,
+its latest verified backup, retention/location and the recovery steps. Before
+destructive repopulation or migration, record the acceptable **RPO** (how much data
+loss, measured in time) and **RTO** (time to recover). Take a consistent backup
+across all three logical DBs and both GridFS buckets; quiesce writes or use a
 documented snapshot method that really supports the selected tier. Independently
 dumping collections during active writes is not necessarily a coherent snapshot.
 Record timestamp, code/schema version, Mongo/tool versions and dataset/index version.
@@ -119,6 +123,9 @@ GridFS. All three are needed for a representative recovery and some searches nee
 compatible indexes. Today the populated corpus is Tanach and Babylonian Talmud;
 Talmud Yerushalmi, Midrash and Mishna are planned, increasing potential storage and
 memory needs. The Streamlit testing site currently shares the real database.
-Separate test and production targets, synthetic fixtures and a rehearsed restore
-are proposed improvements, not features already in place. The owner plans to
-retire Railway and keep the Streamlit website; MCP is optional.
+The owner plans to provide credentials for a completely separate testing database;
+that target is not yet verified. Synthetic fixtures and a rehearsed restore remain
+planned. The existing manual backup process is the accepted approach and should be
+documented and tested rather than replaced by an assumed automated service. The owner
+plans to keep the Streamlit website, retire Railway and investigate hosting MCP in
+the testing environment.

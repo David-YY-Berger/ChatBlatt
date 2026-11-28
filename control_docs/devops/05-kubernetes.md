@@ -72,8 +72,9 @@ The website is a Python Streamlit process with backend logic in the same app.
 MongoDB's `Sources` stores passages, `Graphs` stores entities, relationships and
 passage metadata, and `Faiss` stores FAISS semantic and BM25 keyword indexes.
 The current corpus is Tanach and Babylonian Talmud, with Talmud Yerushalmi,
-Midrash and Mishna planned. The user intends to retire Railway and keep the
-Streamlit-hosted website. The existing Docker deployment can also run an optional
-MCP server; it is not necessary for the local Kubernetes exercise. Kubernetes,
-an isolated fixture database, and a Kubernetes-based production deployment are
-not currently in place; this module proposes a local learning lab only.
+Midrash and Mishna planned. The user intends to keep the Streamlit-hosted website
+and retire Railway while preserving the Docker return path. Hosting MCP in the
+Streamlit testing environment is desired but must be proven feasible; MCP is not
+required for the local Kubernetes exercise. Kubernetes, an isolated fixture
+database, and a Kubernetes-based production deployment are not currently in place;
+this module proposes a local learning lab only.

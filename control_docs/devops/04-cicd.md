@@ -16,24 +16,32 @@ gates and the difference between CI passing and real-user availability.
 
 ## Start with the repository as it is
 
-`.github/workflows/deploy.yml` currently runs `flyctl deploy --remote-only` on
-pushes to `main` with a Fly token. Verify whether that workflow, token and Fly service
-are actually active and billable. Don't confuse it with the existing Streamlit or
-Railway deployments and don't run it during a learning lab. The app already has
-`frontend/tests` unittest suites, Node tests for the metrics client, and a deployment
-requirements file. Pipeline tests can write to the real DB, so never use indiscriminate
-repository-wide discovery.
+The checked-out `.github/workflows/deploy.yml` was configured to run
+`flyctl deploy --remote-only` on pushes to `main`; GitHub currently reports the
+workflow active, and its latest known run failed. The owner asked to remove it.
+Delete the workflow from the repository, then verify
+the deletion reaches GitHub before considering the remote workflow gone. Check whether
+its token or Fly service is used elsewhere before revoking credentials or retiring
+resources. Do not trigger or recreate this deployment as part of the learning plan.
+
+The app has `frontend/tests` unittest suites, Node tests for the metrics client, and
+other tests that may access or write the database. Before running or selecting tests,
+prepare an organized inventory: test name/location, what it covers, dependencies,
+database/network access, write risk and a safe run command. Review which tests exist
+and which to run with the owner. Never use indiscriminate repository-wide discovery.
 
 ## Tasks
 
-1. Create a test-only workflow for pull requests and selected branch pushes: check out
-   code, select a supported Python, install app and explicitly declared test
-   dependencies, and run a reviewed allowlist of offline frontend/backend tests.
-   Include the existing Node metrics-client tests if Node is available. Confirm each
-   selected test cannot reach or mutate production. Use a disposable service only
-   after Part 2; no real credentials in the runner.
-2. Add focused safety tests for configuration, fixture isolation, bilingual user
-   journeys, source/number/entity/relationship search, and compatibility with new
+1. **Inventory first, execute later.** Build the organized test list above and get
+   the owner's review of existing tests, safety and the intended CI allowlist before
+   running them or adding them to a workflow. Confirm selected tests cannot reach or
+   mutate production. Use a disposable service only after Part 2; no real credentials
+   in the runner.
+2. Then create pull-request CI for the approved tests: check out code, select a
+   supported Python, install only declared dependencies and run the reviewed
+   allowlist. Include Node metrics tests only if approved and available. Add focused
+   safety tests for configuration, fixture isolation, bilingual user journeys,
+   source/number/entity/relationship search, and compatibility with new
    source types as those features are implemented. Keep fast mocked tests and a
    smaller real-Mongo integration layer distinct; mock databases do not prove Mongo
    transaction or permission semantics.
@@ -45,15 +53,17 @@ repository-wide discovery.
 4. Show a deliberate broken test makes the check red, then fix it and see green.
    Observe runtime and logs; configure reasonable timeouts and concurrency so old
    superseded runs stop. Don't save dumps or credentials as CI artifacts.
-5. Choose promotion: either manual deployment of a checked commit, or an automation
-   that **actually enforces** passing checks before release. If Community Cloud
-   watches `main` directly, merging can deploy regardless of a separate workflow
-   unless repository protection and availability are verified. Test that behavior;
-   a `workflow_run` or a green badge alone doesn't gate an independent deployment.
-   For one developer, manual promotion can be simplest.
-6. Before retiring a host, explicitly disable or remove stale deployment workflows
-   and revoke their now-unused tokens after verifying they aren't used elsewhere.
-   Document the tested commit, deployment result, smoke checks and rollback.
+5. Learn the full CI/CD path, not just CI: build a traceable artifact, deploy the same
+   checked commit to the isolated testing environment, run reviewed smoke checks, then
+   promote to production only after a gate that demonstrably blocks failed checks.
+   If Streamlit Community Cloud's branch-based deployment cannot be gated by the
+   chosen free GitHub features, document and test the limitation before enabling
+   automatic production deployment; do not treat a green badge as a gate.
+6. Preserve the existing Railway-compatible Docker path as a possible return route.
+   Remove the Fly workflow as requested, then verify the remote workflow status and
+   check for other uses of its token/service before revoking credentials or retiring
+   resources. Document the tested commit, testing deployment, production gate,
+   smoke checks and rollback.
 
 ## Cost and security guardrails
 
@@ -67,10 +77,11 @@ public PR code with access to local secrets or production.
 
 ## Done when
 
-A reviewed test set runs without network access to production or production secrets,
-an intentionally broken test fails CI, and a good commit passes. If doing delivery,
-demonstrate that a failing check cannot reach production under the actual chosen
-promotion mechanism, and rehearse rollback without writing the production DB.
+A user-reviewed test set runs without network access to production or production
+secrets; an intentionally broken test fails CI; and a passing, traceable commit moves
+through the testing and production gates. Demonstrate that a failing check cannot
+reach production under the actual chosen promotion mechanism, and rehearse rollback
+without writing the production DB. Keep all steps within the strict $0 boundary.
 
 **References:** [GitHub Actions billing](https://docs.github.com/en/billing/concepts/product-billing/github-actions);
 [secure workflow use](https://docs.github.com/en/actions/reference/security/secure-use);
@@ -88,9 +99,12 @@ The Python Streamlit website calls backend code directly. MongoDB's `Sources` st
 passages, `Graphs` stores entities, relationships and passage metadata, and `Faiss`
 stores semantic FAISS and keyword BM25 indexes. Tanach and Babylonian Talmud are
 populated today; Talmud Yerushalmi, Midrash and Mishna are planned. The user intends
-to remove Railway and retain the Streamlit website; a remote MCP endpoint is
-optional and currently on Railway. There are existing app tests and a Fly deployment
-workflow, but no separate test database: the Streamlit testing site shares the real
-database. The CI checks and isolated staging described above are proposals, not
-existing safeguards. Avoid accidentally running population tests that write real
-data.
+to keep the Streamlit website, retire Railway and learn a full CI/CD release path.
+The Fly deployment workflow is being removed; the Railway-compatible Docker path
+should remain available. The owner plans to provide credentials for a separate
+testing database, but the Streamlit testing site currently shares the production
+database. Tests must first be inventoried and reviewed with the owner before
+execution or CI selection. The CI/CD pipeline and isolated staging described above
+are goals, not existing safeguards. Hosting MCP in the testing environment is
+desired but must be proven feasible. Avoid accidentally running population tests that
+write real data.

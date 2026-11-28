@@ -25,21 +25,24 @@ reduces “works on my machine” surprises.
 | Staging, optional | Existing Streamlit testing site or local | Separate staging deployment or synthetic fixture | Distinct read-only credentials; analytics disabled |
 | Production | Streamlit Community Cloud | Explicitly selected production Mongo | Production read-only credential; own base URL/analytics |
 
-Today the testing site is a separate UI deployment but shares the real Mongo target.
-Its banner and analytics opt-out are useful, not safety boundaries. A local staging
-environment is a legitimate $0 option if a second hosted database is not feasible;
-it cannot validate the hosted provider's network, secrets, or runtime.
+Today the testing site is a separate UI deployment but shares the production Mongo
+target. The owner plans to provide credentials for a completely separate testing
+database. Do not call staging isolated until the target, permissions and app
+configuration have been verified. Its banner and analytics opt-out are useful, not
+safety boundaries. Local staging remains a $0 fallback, but cannot validate the
+hosted provider's network, secrets or runtime.
 
 ## Tasks and choices
 
 1. Inventory, without printing secret values: deployment URLs, branch/commit, hosting
    settings, secret **names**, DB targets and roles, `EITZ_HABINA_BASE_URL`, external
    links, and rollback owner. Record which settings are unknown and verify them.
-2. Choose a simple promotion model. Example: feature branch → tested `main` for
-   production; a separate staging branch deployed to the testing site. Agree which
+2. Learn the full CI/CD promotion path: feature branch → reviewed checks → testing
+   deployment → production release of the same commit. Agree on branches and which
    commit moves between them. Streamlit can redeploy on branch changes, so confirm
    actual branch settings: merging to an auto-deployed production branch **is** a
-   release. Avoid claiming a CI gate unless deployment really waits for it.
+   release. Add branch protection or another verified mechanism so failed checks
+   cannot release; do not claim a CI gate unless deployment really waits for it.
 3. Design a required, validated environment setting and explicit Mongo connection
    selection. Missing or unknown settings should fail clearly, never silently select
    production. Keep separate secrets on each deployment. Part 2 covers the singleton,
@@ -51,7 +54,7 @@ it cannot validate the hosted provider's network, secrets, or runtime.
    database change. Rollback means redeploying a known-good commit **and** confirming
    it is compatible with the current data; it does not undo database changes.
 
-## Before taking Railway down
+## Before retiring Railway (while keeping a return path)
 
 - Confirm Community Cloud runs `streamlit_app.py` with the intended branch, Python,
   secrets and production **read-only** DB role. Verify its URL configuration and
@@ -60,21 +63,26 @@ it cannot validate the hosted provider's network, secrets, or runtime.
 - The default in `system_common/UrlPaths.py` and the MCP setup page currently refer
   to Railway. Plan code/docs updates so links don't send users to a removed site.
   Update both language strings if the UI message changes; check metrics and MCP docs.
-- Decide explicitly whether to remove/mark the MCP setup as unavailable or host MCP
-  separately. Community Cloud running the standalone entrypoint does not itself
-  expose Railway's `/mcp`. Test the chosen UX after cutover.
-- Inventory DNS, links, access credentials and the Fly workflow. Disable or remove
-  deployment automation only after confirming what is actually active; rotate/revoke
-  unused tokens and credentials when no longer needed. Keep a rollback decision
-  and read-only backup before retiring anything.
+- The desired MCP target is the Streamlit testing environment. Verify whether that
+  environment can host and expose the MCP endpoint; the standalone Community Cloud
+  entrypoint does not itself expose Railway's `/mcp`. Keep MCP marked unavailable
+  until the replacement works, and test the setup UX and links.
+- Remove the Fly deployment workflow from the repository as requested. GitHub still
+  lists the current workflow as active until the deletion reaches the remote branch.
+  Then verify it is no longer runnable and check whether the Fly token/service is
+  used elsewhere before revoking credentials or retiring resources. Preserve the
+  Railway-compatible Docker deployment path as a possible return route.
+- Keep a rollback decision and a verified manual database backup before retiring
+  anything. A code rollback does not undo database changes.
 
 ## Done when
 
 You can identify the code commit, database target, privilege level and analytics
 setting of each environment without revealing secrets; a release and compatible
 rollback are documented and rehearsed. Until Part 2 is complete, label hosted
-testing as **not data-isolated**. When Railway is retired, check the actual public
-site and MCP messaging rather than treating this checklist as proof.
+testing as **not data-isolated** until the separate testing database is verified.
+When Railway is retired, check the actual public site and the testing-environment
+MCP endpoint (if implemented) rather than treating this checklist as proof.
 
 **References:** [Streamlit deployment](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app);
 [existing frontend configuration](../frontend/overview.md);
@@ -93,8 +101,10 @@ The website is a Python Streamlit app whose backend logic reads MongoDB: `Source
 holds passages, `Graphs` holds entities, relationships and passage metadata, and
 `Faiss` holds semantic and keyword search indexes. The populated corpus is currently
 Tanach and Babylonian Talmud; Talmud Yerushalmi, Midrash and Mishna are planned.
-The user intends to retire Railway and retain the Streamlit website. The existing
-Streamlit testing site is a separate website deployment but currently points to the
-same database as production; an isolated database and release process are goals,
-not existing features. The remote MCP server is optional and currently tied to
-Railway.
+The user intends to retain the public Streamlit website and retire Railway while
+preserving a way to restore its Docker deployment. The existing Streamlit testing
+site currently points to the production database; the owner plans to provide
+credentials for a separate testing database, which must be verified before it is
+called isolated. The desired MCP target is the testing environment, subject to
+technical feasibility and verification. A gated CI/CD release process is a learning
+goal, not an existing feature.

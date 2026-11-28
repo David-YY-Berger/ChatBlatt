@@ -21,8 +21,9 @@ are not the same as a permanently free production architecture.
 ## Labs that don't require a cloud bill
 
 1. Draw the existing system: Streamlit hosting → TLS/network → MongoDB Atlas
-   (`Sources`, `Graphs`, `Faiss`); users access Streamlit directly. Add MCP as a
-   separate optional endpoint only if hosted. Mark secrets, read-only identities,
+   (`Sources`, `Graphs`, `Faiss`); users access Streamlit directly. Mark the desired
+   MCP endpoint on the testing environment as unverified until the platform can
+   actually host and expose it. Mark secrets, read-only identities,
    indexes, backups and trust boundaries. Community Cloud's documented outbound IPs
    can change; design Atlas access rules accordingly without claiming IP allowlists
    replace authentication.
@@ -100,7 +101,8 @@ logical MongoDB databases: `Sources` for passages, `Graphs` for entities,
 relationships and passage metadata, and `Faiss` for FAISS semantic and BM25 keyword
 indexes. The current populated corpus is Tanach and Babylonian Talmud; Talmud
 Yerushalmi, Midrash and Mishna are planned. Their eventual size and traffic are
-unknown, so no free hosting fit is guaranteed. The user intends to retire Railway
-and keep the Streamlit website; the optional remote MCP server currently depends on
-Railway. AWS, GCP, OpenTofu and other hosting choices in this module are learning
-or future options, not infrastructure already deployed.
+unknown, so no free hosting fit is guaranteed. The user intends to keep the public
+Streamlit website, retire Railway and preserve a route to restore its Docker setup.
+The desired MCP target is the Streamlit testing environment, subject to technical
+feasibility and verification. AWS, GCP, OpenTofu and other hosting choices in this
+module are learning or future options, not infrastructure already deployed.

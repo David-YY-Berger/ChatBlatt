@@ -32,10 +32,10 @@ about visitors is not a substitute for operational health.
    credentials, Mongo URIs, raw searches, passage content, personal data or full
    query URLs. Explicitly surface errors without dumping raw secrets. Review
    retention and access. Preserve the existing GA4 opt-out and privacy rules.
-4. Define a small manual smoke suite with expected outcomes for home, bilingual
-   source search including similarity, entity/number, tree, PDF and shared links.
-   Use known fixture data locally; for production use safe read-only examples and
-   respect analytics opt-out. Check MCP only if it remains deployed.
+4. Use the smoke-test inventory and owner review below before running any suite.
+   Then use known fixture data locally; for production use only approved safe,
+   read-only examples and respect analytics opt-out. Check MCP only if it is hosted
+   and the endpoint has been verified.
 5. Set modest proposed SLOs only after baselining, e.g. availability measured by
    successful scheduled synthetic checks and a percentile latency over a stated
    period. Define sampling frequency, denominator and exclusions, and acknowledge
@@ -45,6 +45,25 @@ about visitors is not a substitute for operational health.
    symptoms, diagnose, restore connectivity and repeat the smoke suite. Keep a
    short runbook with checks, backup age, rollback steps, and known limitations.
    Part 2 covers a separate restore drill.
+
+## Future smoke-test inventory and review
+
+When this stage is reached, create an organized list before running tests. For each
+candidate, record whether a test already exists and where, the journey and expected
+result, required fixture/data, environment, database/network access, write risk and
+safe run command. Review the existing tests and proposed run list with the owner;
+only run the approved checks. Include candidates for:
+
+- Home page and navigation.
+- Hebrew and English source search, including similarity search if its index fixture
+  is available.
+- Entity, number, relationship and tree journeys.
+- Shared links and PDF behavior.
+- Database outage/recovery and readiness, using only disposable data.
+- MCP only if it is successfully hosted in the Streamlit testing environment.
+
+This is a future review task, not authorization to run tests now or a claim that each
+candidate already has a test.
 
 ## Done when
 
@@ -71,7 +90,8 @@ contains passages, `Graphs` contains entities, relationships and passage metadat
 and `Faiss` contains FAISS semantic and BM25 keyword indexes. Tanach and Babylonian
 Talmud are currently populated; Talmud Yerushalmi, Midrash and Mishna are planned.
 As the corpus grows, storage, memory and search latency may change, so operational
-measurements matter. The user intends to retire Railway and retain the Streamlit
-website; the optional remote MCP server currently runs on Railway. The app already
-has privacy-conscious GA4 usage analytics, but the proposed operational baselines,
-smoke checks and incident exercises are not implied by those analytics.
+measurements matter. The user intends to keep the Streamlit website and retire
+Railway, while preserving the option to restore its Docker path. The desired MCP
+target is the testing environment but must be proven feasible. The app already has
+privacy-conscious GA4 usage analytics, but the proposed operational baselines,
+smoke-test review and incident exercises are not implied by those analytics.
