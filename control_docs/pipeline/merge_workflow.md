@@ -5,7 +5,9 @@ Design details / internals: `merge_entities.md`. Paths come from `backend/common
 (`MERGE_REVIEW_DIR` = `ChatBlatt_data_files/merge_review/`).
 
 > There is no test DB - the apply step writes to the real DB. Take a backup first
-> (`Paths.DB_BACKUPS_DIR`) and read `conventions/safety_and_testing.md`.
+> (`Paths.DB_BACKUPS_DIR`) and read `conventions/safety_and_testing.md`. Identify and
+> preview methods inherit `DBParentClass`: their population DB connection can create
+> missing indexes even when their main operation only reads graph data.
 
 All scripts are unittest-style: run one by clicking "Run" on the `test_*` method in the IDE, or from the repo
 root with the repo venv:

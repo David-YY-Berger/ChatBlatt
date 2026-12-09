@@ -64,6 +64,29 @@ and data flows, use the feature guides below.
   Page titles use `page_titles.*`; menu labels use `nav.*`, `entity_tabs.*`,
   and `tree_tabs.*`. Update both languages when adding UI text.
 
+## Implementation boundaries
+
+- `system_common/Constants.py` defines page keys and `system_common/UrlPaths.py`
+  maps them to URL paths and query parameters. `app._build_navigation` registers
+  all routes, including hidden ones, while its menu groups decide what is visible.
+  `navigation.go` switches to a registered page, replacing query parameters
+  while preserving shared language/admin parameters. See [URLs](urls.md) before
+  changing a route or a shareable search.
+- Pages render controls and retain state across Streamlit reruns; fragments such as
+  the entity selector limit reruns. `pages/source_search_logic.py` translates
+  widget state to `SourceSearchQuery`, restores supported URL parameters, and
+  calls `SourceSearchHandler`. Source Search syncs the URL for an executed search,
+  not every intermediate widget change.
+- Entity Search gets type-specific handlers from the backend registry; the
+  selected database key, not its localized label, identifies the entity.
+  Shared components render filters, graph data and source popups. Follow the
+  [entity search](entity_search.md) and [trees](trees.md) guides for their contracts.
+- `metrics.py` queues browser events, with the browser component delivering GA4
+  events. A UI or URL change may affect analytics and privacy; check
+  [metrics](metrics.md) and [MCP](../app/mcp.md), and test both languages and
+  navigation. Mocked and Streamlit AppTest coverage is mapped in
+  [testing](../testing/README.md).
+
 ## Icons
 
 Put source images in `frontend/icons/orig_icons/`, then run `python frontend/scripts/optimize_icons.py`

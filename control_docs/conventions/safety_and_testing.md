@@ -2,18 +2,26 @@
 
 ## There is no separate test database
 
-`DBParentClass.setUpClass` (`backend_pipeline/data_pipeline/DBScriptParentClass.py`) always
-connects via `DBFactory.get_prod_db_mongo()`. Despite the name, this is simply the one
-working MongoDB Atlas instance this project uses — there is no sandboxed test DB to fall
-back on. **Every populator `test_*` method writes to real, persistent data.**
+`DBParentClass.setUpClass` (`backend_pipeline/data_pipeline/DBScriptParentClass.py`) connects
+via `DBFactory.get_population_db_mongo()` to the working MongoDB Atlas instance. There is
+no sandboxed test DB. This factory uses population credentials and enables automatic index
+creation on connection, so even a method whose body only reads can create missing indexes.
+Many populator `test_*` methods write persistent data or local output; inspect the exact
+method and its setup before running it. The app's `get_prod_db_mongo()` uses separate
+read-only credentials and disables automatic index creation.
 
 Rules of thumb:
-- Never run a populator script that writes (anything beyond a `test_print_*`/report-only
-  method) without the user's explicit go-ahead for that specific run.
-- Read-only checks (a count query, `get_entities_by_display_en_name`, a dry-run report) are
-  fine to run freely — they don't mutate anything.
+- Never run a populator script that writes without the user's explicit go-ahead for that
+  specific run; report-only methods can still create indexes or overwrite local files.
+- A read-only query is not necessarily a read-only *command*: check the connection setup
+  for index creation and the output paths for file overwrites. Check each script's
+  executable block for locally changed `APPLY` settings before running it.
 - Destructive calls (`drop_all_entities`, `drop_all_rels`, `drop_all_source_metadata`, bulk deletes) need extra-explicit
   confirmation — confirm scope (which collection(s)) before calling.
+
+See [`../pipeline/maintenance_scripts.md`](../pipeline/maintenance_scripts.md) for the
+actual script defaults, and [`../testing/README.md`](../testing/README.md) before test
+discovery. `test_populate_graph` is skipped because its body would drop all graph data.
 
 ## Backups
 

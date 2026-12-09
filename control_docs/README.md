@@ -38,20 +38,25 @@ govern how these docs get used and maintained.
 | [`pipeline/person_disambiguation.md`](pipeline/person_disambiguation.md) | How a same-named Person mention is routed to the right DB entity |
 | [`pipeline/entity_ignore_filter.md`](pipeline/entity_ignore_filter.md) | Non-proper-noun filter for extracted Person/Place names |
 | [`pipeline/llm_context_caching.md`](pipeline/llm_context_caching.md) | Gemini explicit context caching in `EntityRelGraphCaller`/`EntityEnrichmentCaller` - mechanism, lifecycle, cost, dependency tradeoff, 1024-token cache minimum |
+| [`pipeline/maintenance_scripts.md`](pipeline/maintenance_scripts.md) | Inventory of one-time scripts, their actual entry-point defaults, effects, and recovery precautions |
 
 ## Conventions
 | Doc | Covers |
 |---|---|
 | [`conventions/paths.md`](conventions/paths.md) | Every path lives in `backend/common/Paths.py` - check/add there, never hardcode |
 | [`conventions/safety_and_testing.md`](conventions/safety_and_testing.md) | There is no separate test DB; how to test DB logic safely anyway |
+| [`testing/README.md`](testing/README.md) | Test map, safe focused examples, and live/destructive test warnings |
 
-## Other areas (stubs — expand as work touches them)
+## App, frontend, and search
 | Doc | Covers |
 |---|---|
 | [`frontend/overview.md`](frontend/overview.md) | Shared UI, desktop/mobile menus, page entry points, translations and RTL |
+| [`frontend/urls.md`](frontend/urls.md) | Page routes, query parameters, navigation and shareable searches |
+| [`frontend/metrics.md`](frontend/metrics.md) | Browser and MCP analytics, opt-out and privacy |
 | [`search/faiss_bm25.md`](search/faiss_bm25.md) | Semantic (FAISS) + lexical (BM25) search indexes |
 | [`search/source_search.md`](search/source_search.md) | Source-search query flow: source-type / passage-type / entity filters, re-ranking |
 | [`app/controllers.md`](app/controllers.md) | Backend controllers that serve the frontend |
+| [`app/mcp.md`](app/mcp.md) | MCP tools, deployment, access and analytics |
 
 ## Maintenance rule
 After *any* code change — including ad hoc fixes made mid-task, not just planned feature

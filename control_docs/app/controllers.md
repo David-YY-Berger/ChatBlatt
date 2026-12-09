@@ -1,35 +1,52 @@
-﻿# App Controllers (stub)
+# App controllers and logic
 
-Source of truth: `backend/app/controllers/`. These sit between the DB layer
-(`data_model/db_and_collections.md`) and the frontend (`frontend/overview.md`). Expand this
-doc as work actually touches each controller.
+Source of truth: `backend/app/`, `backend/db/`, and `backend/models_dto/`.
+The website and MCP share backend logic, but not every entry point is a controller.
+The app's default DB factory uses read-only credentials and disables automatic index
+creation; injected DB objects allow isolated tests.
 
-## `entity_populator.py`
+## Entity lookup and display
 
-`BaseEntityPopulator` (abstract): fills an `Entity`'s transient display fields (e.g.
-`EPerson.childOfFather`, `.children`, `.spouseOf`) from its DB relationships, resolving
-related entity keys to display names for the UI. Each entity type subclass defines
-`REL_FIELD_MAP: Dict[(RelType, direction), transient_field_name]` where `direction` is
-`AS_TERM1` (entity is the rel's subject) or `AS_TERM2` (entity is the object — a "reverse"
-relationship, e.g. `children` is the reverse of `childOfFather`/`childOfMother`). Also
-populates `rel_links` (display name → `(key, EntityType)`) and `rel_keys_by_field` (field -> display name -> `Rel.key`s, for "view sources") for click-through navigation.
+`controllers/entity_search/entity_search_controller.py` provides
+`BaseEntitySearchHandler` and the tab-key-to-handler registry. Each concrete handler
+supplies its entity type, select options, stored field displays and relationship labels;
+some override metadata badges. `get_full_entity(key)` fetches the entity and its
+relationships and returns `None` when the entity is missing.
 
-## `entity_search/`
+`controllers/entity_populator.py` maps `(RelType, direction)` to transient display fields
+for the entity type. It resolves related keys into names and builds `rel_links` and
+`rel_keys_by_field` for navigation and source lookups. These display fields are derived
+from relationships rather than stored as entity fields. See
+[`../data_model/entities_and_relationships.md`](../data_model/entities_and_relationships.md)
+and [`../frontend/entity_search.md`](../frontend/entity_search.md).
 
-One search handler per `EntityType` (`person_search_handler.py`, `place_search_handler.py`,
-`number_search_handler.py`, `animal_search_handler.py`, `food_search_handler.py`,
-`plant_search_handler.py`, `symbol_search_handler.py`, `nation_search_handler.py`,
-`tribe_of_israel_search_handler.py`), fronted by `entity_search_controller.py`.
+## Source search
 
-## Other controllers
+`controllers/source_search_controller.py` is currently a stub: `handle()` does nothing.
+Actual source search uses `SourceSearchQuery` and `SourceSearchHandler` directly, including
+from `frontend/pages/source_search_logic.py`. The handler filters source metadata first,
+optionally reorders the matches using FAISS/BM25 reciprocal rank fusion, then paginates;
+`get_full_answer` fetches source content for the selected window. Unranked matches are
+retained, but a text search with no ranked matches raises an error. Query fields and
+filter semantics are documented in [`../search/source_search.md`](../search/source_search.md).
 
-- `genealogy_tree_controller.py` — family tree, built via BFS over
-  `get_family_rels_for_entity(ies)` (childOfFather/childOfMother/spouseOf only — see
-  `data_model/db_and_collections.md`).
-- `studied_from_tree_controller.py` — `get_studied_from_graph(key, depth)`; clamps depth to
-  1–2 and delegates to `logic/studied_from_tree_logic.py` (BFS over `studiedFrom` via
-  `get_rels_by_type_for_entities`; see `frontend/trees.md`).
-- `number_search_controller.py` — `ENumber` search/lookup.
-- `source_search_controller.py` — passage/source search (works with
-  `backend/app/SourceSearchHandler.py` / `SourceSearchQuery.py` and the search indexes,
-  `search/faiss_bm25.md`).
+## Numbers and graphs
+
+- `NumberSearchController` normalizes numeric input, delegates to `NumberSearchLogic`,
+  and returns response objects with `success`, `error`, and `result`. Unit lookup is a
+  separate method; `list_units()` currently returns an empty list on exception.
+- `GenealogyTreeController` and `StudiedFromTreeController` accept a person key, return an
+  empty graph for a blank key, clamp depth to 1–2 and delegate to their respective logic
+  classes. DTOs carry nodes and edges to the UI. Family traversal uses direct family
+  relationships; studied-from traversal uses `studiedFrom`.
+- Descendants/ancestors and places-visited behavior lives in `logic/lineage_logic.py` and
+  `logic/places_visited_logic.py`; do not assume there is a controller for each page.
+  See [`../frontend/trees.md`](../frontend/trees.md) for user-facing behavior.
+
+## Change checklist
+
+Trace request and response types through the caller, controller/logic, and DB mixins;
+preserve entity keys and relationship direction. For a shared backend change, also inspect
+the MCP tools in [`mcp.md`](mcp.md), UI behavior, and metrics in
+[`../frontend/metrics.md`](../frontend/metrics.md). Test with injected or mocked data
+where possible; see [`../testing/README.md`](../testing/README.md).

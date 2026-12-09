@@ -14,39 +14,41 @@ public `test_*` methods — the exact same method you'd click "Run" on in an IDE
 `_STAGE_METHOD` in the module for the full `(Step, Stage) -> method name` table. No
 population/resolution/disambiguation logic lives in this file.
 
+**Connection caveat:** running a stage initializes `DBParentClass` via the population
+factory, which may create missing indexes even when the stage does not write graph
+records. The same applies to `preview_missing()` below. `preview_plan()` does not connect.
+See [`../conventions/safety_and_testing.md`](../conventions/safety_and_testing.md).
+
 ## `Step` / `Stage`
 
 - **`Step`** — which populator: `ENTITY_REL_GRAPH` or `ENTITY_ENRICHMENT`.
 - **`Stage`** — which part of that populator's two-phase scaffold to run for one book:
   `EXTRACT_AND_POPULATE` (both phases, the default), `EXTRACT_ONLY` (phase 1 alone),
   `POPULATE_ONLY` (phase 2 alone, no LLM calls), `CLEAR_OUTPUT_DIR` (wipe that book's output
-  dir, no DB writes).
-- **Caveat:** `Stage.EXTRACT_ONLY` is DB-write-free for `ENTITY_REL_GRAPH`, but **not** for
+  dir, no population writes).
+- **Caveat:** `Stage.EXTRACT_ONLY` does not populate graph records for `ENTITY_REL_GRAPH`, but does for
   `ENTITY_ENRICHMENT` — that populator's phase 1 already writes each source's enrichment to
   the DB as it goes (see `population_pipeline_overview.md`'s two-phase scaffold section and
   `DBPopulateEntityEnrichment`'s own module docstring). For enrichment, `EXTRACT_ONLY` and
-  `EXTRACT_AND_POPULATE` do the same thing.
+  `EXTRACT_AND_POPULATE` do the same thing. Both still initialize the population DB connection.
 
-## How book/model/cap overrides reach the populators
-
-### Examples-only and JSON-only modes
+## Examples-only and JSON-only modes
 
 - `EntityPipelineRunner(use_examples=True)` ignores `books` and runs once per step over only
   the passages in `get_examples_src_contents` (`DBPopulateLlmBase.py` - edit its `key_strs`).
   Output goes to `Paths.get_examples_output_dir(...)` (under `TESTS_DIR`), which the runner
   clears before each extracting run (otherwise resume-skip would reuse stale JSON).
-- `json_only=True` never writes to the DB: `EXTRACT_AND_POPULATE` is downgraded to
+- With `json_only=True`, `EXTRACT_AND_POPULATE` is downgraded to
   `EXTRACT_ONLY` for both steps, and enrichment's per-source DB write is skipped
   (`skip_db_writes`). This also removes the enrichment `EXTRACT_ONLY` caveat above. Enrichment
   still *reads* entities from the DB, so it only has work for sources whose rel-graph was
   already populated; without DB updates between sources, a shared entity may be re-sent.
+  `POPULATE_ONLY` is not downgraded and can write records, and setup may create indexes.
 - Both are plumbed via instance attributes `use_examples` / `skip_db_writes`, read with
   `getattr(..., False)` in the populators, so direct runs are unaffected.
-- The editable `__main__` example currently runs only `Step.ENTITY_REL_GRAPH` with
-  `use_examples=True` and `json_only=True`. Its output is the rel-graph extraction response
-  (summaries, `passage_types`, entities, and relationships), not entity enrichment. The
-  rel-graph extraction schema and shared output writer preserve those response fields in
-  each JSON file and include the JSON in its TXT companion.
+- The current `__main__` block uses `ALL_BOOKS`, `use_examples=False`, `json_only=False`,
+  and runs both steps across all books. It calls the LLM and writes real data; do not run
+  it without explicit approval for that scope.
 
 ## How book/model/cap overrides reach the populators
 
@@ -61,26 +63,13 @@ Choose the provider with `model_provider=ModelProvider.<...>` when constructing 
 same Gemini 3.5 Flash-Lite model and paid-tier cost estimate as `GEMINI_PAID`; it is a
 separate key selection, not a different model.
 
-## Finding unprocessed sources & re-running specific sources
+## Restricting sources
 
-- `runner.find_unprocessed_sources(books=None)` — read-only DB check (no LLM, no writes). Per
-  source of each book: no `SourceMetadata` → rel-graph never ran (`rel_graph_missing`);
-  `SourceMetadata` exists but some linked entity lacks metadata → enrichment incomplete
-  (`enrichment_missing`). Prints paste-ready `REL_GRAPH_MISSING = [...]` /
-  `ENRICHMENT_MISSING = [...]` lists and returns `{book: {...}}`.
-- `EntityPipelineRunner(source_keys=[...])` — run only those source keys (e.g.
-  `'TN_Genesis_0_6:14-25'`), not whole books. Books are derived from the keys
-  (`<SOURCE_TYPE>_<BookDbName>_0_<ref>`; bad keys raise `ValueError`). Plumbed via the
-  `source_keys_filter` instance attribute (read with `getattr`) in both populators'
-  `_extract_all_to_json`, applied before `max_sources_per_book`. Rel-graph phase 1 still
-  skips sources whose JSON output exists — delete the file to force re-extract; phase 2
-  re-populates every JSON in the book's output dir.
-- IDE entry points: `EntityPipelineRunnerTests` (a `unittest.TestCase` at the bottom of the
-  module) has `test_find_unprocessed_sources` and `test_run_specific_sources` — edit the
-  constants inside and click Run. The runner itself is not a `TestCase` (its constructor
-  takes arguments, which `unittest` can't supply).
-- Typical loop: run the report → paste `REL_GRAPH_MISSING` into `test_run_specific_sources`
-  (`run_full_pipeline`); for `ENRICHMENT_MISSING` use `run_step(Step.ENTITY_ENRICHMENT)`.
+The runner forwards an optional `source_keys_filter` attribute to the populators; it is
+used by `RerunMissingSourcesRunner` below. It is not a `source_keys` constructor argument.
+Rel-graph extraction skips sources with existing JSON, and phase 2 reprocesses all JSON in
+the book output directory, not just filtered keys. Inspect the stages and files before
+using this hook for a targeted run.
 
 ## RerunMissingSourcesRunner (retry never-run sources)
 
@@ -88,8 +77,9 @@ separate key selection, not a different model.
 "not run" if it has no `SourceMetadata` in the DB. Before re-running, it checks every file under
 `Paths.ENTITY_REL_GRAPH_REAL_DATA_DIR` (`.json`/`.txt`, any subdir, NFC/case-insensitive,
 `:`→`;`); a source with an existing file is NOT sent to the LLM again and is only reported
-(`populate_existing_files=True` writes it to the DB from the JSON, no LLM). `preview_missing()` is
-read-only; `run_missing()` runs rel-graph then enrichment per book, restricted to those keys via
+(`populate_existing_files=True` populates from JSON without a graph-extraction call, then
+enriches). `preview_missing()` reads records but can create missing indexes during connection;
+`run_missing()` runs rel-graph then enrichment per book, restricted to those keys via
 the `source_keys_filter` hook (`_run_one` forwards `self.source_keys_filter`, default `None`).
 Note rel-graph phase 2 still re-applies every JSON in the book's dir (idempotent).
 
@@ -100,7 +90,7 @@ Note rel-graph phase 2 still re-applies every JSON in the book's dir (idempotent
 exits right after), fatal for a loop: `DBapiMongoDB` is `@singleton`
 (`backend/common/Decorators.py`) — once `disconnect()` sets `self.client = None`, nothing in
 the same process can reconnect it, because the singleton decorator returns the *existing*
-(now-disconnected) instance on every later `DBFactory.get_prod_db_mongo()` call rather than
+(now-disconnected) instance on every later `DBFactory.get_population_db_mongo()` call rather than
 re-running `__init__`/`connect()`.
 
 So the runner **never calls `instance.tearDown()`**. Per `(book, step)` it only calls
@@ -137,6 +127,6 @@ immediately on the first failure) — a `setUp()`-level failure (e.g. a bad/miss
 always stops the run regardless of this flag, since it would just repeat for every remaining
 book.
 
-Per `conventions/safety_and_testing.md`: there is no separate test DB. Every book processed
-here writes to the real, persistent DB unless the `(step, stage)` combination is DB-write-free
-(see the `EXTRACT_ONLY`/`ENTITY_ENRICHMENT` caveat above).
+Per `conventions/safety_and_testing.md`, there is no separate test DB. Stage setup can
+create indexes, and population stages write real records. Review the selected stage,
+output directories and enrichment caveat before running.

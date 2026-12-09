@@ -6,7 +6,8 @@ Source of truth: `backend_pipeline/data_pipeline/populator_scripts/*.py`,
 All populators are unittest-style classes (`DBParentClass` base) whose `test_*` methods are
 the entry points (run via `python -m unittest <module>.<class>.<test_method>`, or by clicking
 "Run" on one in an IDE, same as any other test). `DBParentClass.setUpClass` connects via
-`DBFactory.get_prod_db_mongo()` — see `conventions/safety_and_testing.md` before running any
+`DBFactory.get_population_db_mongo()` with index creation enabled — see
+`conventions/safety_and_testing.md` before running any
 of them.
 
 For steps 3–4 specifically, **don't hand-edit `setUp()` and click "Run" book-by-book** once
@@ -41,7 +42,9 @@ JSON/CSV-driven DB writes; step 6 reads already-populated source content.
 
 ## Relationship inspection reports
 
-From the project root, run these read-only production database exports:
+From the project root, these exports read graph data and overwrite local reports.
+Their population DB connection can also create missing indexes; see
+[`maintenance_scripts.md`](maintenance_scripts.md) before running:
 
 ```powershell
 python -m backend_pipeline.data_pipeline.one_time_scripts.display_db.comparison_relationships
@@ -75,8 +78,8 @@ If you add a new `DBPopulateLlmBase` subclass, don't forget that line or it sile
   redoing everything. Call `test_force_clear_output_dir` first if you deliberately want every
   source redone (e.g. after a prompt change).
 - `test_run_extraction_only` runs phase 1 alone (no phase 2 call) — for
-  `DBPopulateEntityRelGraph` this is a true no-DB-write dry run of extraction, useful to
-  generate/review a whole run's JSON output before ever touching the real DB. **Caveat:**
+  `DBPopulateEntityRelGraph` this does not populate graph records, useful to generate/review
+  JSON output before population. Setup can still create Mongo indexes. **Caveat:**
   `DBPopulateEntityEnrichment`'s own `_extract_all_to_json` override already writes each
   source's enrichment to the DB as part of phase 1 itself (see its module docstring), so for
   that subclass `test_run_extraction_only` is **not** DB-write-free — it behaves the same as
@@ -141,7 +144,9 @@ back to `display_en_name` if the key no longer exists — see `DBPopulateEntityE
 ._process_json_entries`). Clear the relevant per-book dir (`test_force_clear_output_dir`) any
 time the DB has been reset since that book was last populated. To reset the graph, use
 `one_time_scripts/clean_entity_rel_graph.py` (drops all entities, rels and source metadata;
-dry-run unless `--apply`) — it's also what `test_populate_lmm_data.remove_repopulate_graph` calls.
+preview by default). It is also called directly by `test_populate_lmm_data.remove_repopulate_graph`;
+the destructive test using that helper is skipped. See
+[`maintenance_scripts.md`](maintenance_scripts.md) before either is run.
 
 ### Phase 1 resumability & retries
 

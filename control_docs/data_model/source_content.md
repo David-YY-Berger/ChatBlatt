@@ -25,9 +25,10 @@ One document per passage in the `TN` / `BT` collections (db `Sources`; see
 
 Leftover 3-element docs are trimmed by the one-time script
 `backend_pipeline/data_pipeline/one_time_scripts/trim_source_content_to_en_heb.py`
-(dry-run by default, `--apply` to write; runs `$slice: ["$content", 2]` on TN and BT,
-skipping docs whose first two elements aren't strings). It writes to the real DB — see
-`conventions/safety_and_testing.md`.
+(preview by default; `--apply` runs `$slice: ["$content", 2]` on TN and BT, skipping
+docs whose first two elements aren't strings). Its population DB connection can create
+missing indexes even in preview. See [`../pipeline/maintenance_scripts.md`](../pipeline/maintenance_scripts.md)
+and [`../conventions/safety_and_testing.md`](../conventions/safety_and_testing.md) before running.
 
 (The older `remove_third_content_element` query in `data_cleanup_mongo_queries.json` is
 wrong: it concatenates the first 2 with the tail from index 3, i.e. it only removes index 2

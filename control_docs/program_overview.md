@@ -111,7 +111,8 @@ search, source search, and relationship/tree views. See
 [`frontend/overview.md`](frontend/overview.md) for page behavior and local run instructions.
 
 The frontend calls backend controllers under `backend/app/controllers/` and shared logic
-under `backend/app/logic/`. The backend reads the Mongo collections through
+under `backend/app/logic/`; source search calls `SourceSearchHandler` directly, not the
+stub `SourceSearchController`. The backend reads the Mongo collections through
 `DBapiMongoDB`. In source search, `SourceSearchHandler` first finds passages matching
 structural metadata filters; when free text is provided, FAISS and BM25 reorder those
 matches, and the selected page of full passage content is then loaded. Entity search and

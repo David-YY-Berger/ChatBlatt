@@ -32,6 +32,5 @@ def main(apply: bool) -> None:
 
 
 if __name__ == "__main__":
-    # APPLY = False  # set True (or pass --apply) to actually write to the DB
-    APPLY = True
+    APPLY = False  # set True (or pass --apply) to actually write to the DB
     main(APPLY or "--apply" in sys.argv)

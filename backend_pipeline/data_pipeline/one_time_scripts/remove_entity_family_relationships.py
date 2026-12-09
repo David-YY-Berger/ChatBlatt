@@ -76,7 +76,6 @@ def main(entity_key: str = "", apply: bool = False) -> None:
 
 
 if __name__ == "__main__":
-    ENTITY_KEY = "6ae8a96f545535391e1dc65e"  # god
-    # APPLY = False
-    APPLY = True  # Uncomment to delete from the real DB
+    ENTITY_KEY = ""  # set an entity key when running from an IDE
+    APPLY = False  # set True to delete from the real DB
     main(ENTITY_KEY, APPLY)

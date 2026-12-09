@@ -1,12 +1,14 @@
 # bs'd
 from enum import Enum
 from typing import List, Union
+import unittest
 
 from backend_pipeline.data_pipeline.DBScriptParentClass import DBParentClass
 from backend_pipeline.data_pipeline.one_time_scripts.clean_entity_rel_graph import clean_entity_rel_graph
 from backend.models_db.Enums import EntityType, RelType
 
 
+@unittest.skip("Destructive graph cleanup; use the explicit maintenance script instead")
 class TestsPopulateEntityRelGraphFromJson(DBParentClass):
 
     ABRAHAM = {
@@ -150,7 +152,6 @@ class TestsPopulateEntityRelGraphFromJson(DBParentClass):
     # ------------------------------------------------------------------ #
 
     def test_populate_graph(self):
-        # DO NOT RUN THIS TEST!
         # pass
         self.remove_repopulate_graph() # takes 12 min..
         #
