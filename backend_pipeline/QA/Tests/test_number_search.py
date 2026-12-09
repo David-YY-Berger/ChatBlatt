@@ -4,6 +4,8 @@ from pathlib import Path
 from types import SimpleNamespace
 from unittest.mock import MagicMock, patch
 
+from streamlit.testing.v1 import AppTest
+
 from backend.app.controllers.number_search_controller import (
     NumberSearchController,
     UnitSearchRequest,
@@ -67,6 +69,39 @@ class NumberSearchTests(unittest.TestCase):
         self.logic.db.get_enumbers_by_unit.return_value = [self.second, self.first]
         self.logic.db.get_enumbers_by_value.return_value = [self.first, self.other_unit]
         self.logic.db.get_source_metadata_by_entity_key.side_effect = self.sources.get
+
+    def test_number_and_unit_page_searches_use_controller_and_restore_urls(self):
+        self.logic.db.get_number_units.return_value = [("year", "שנה")]
+        self.logic.db.find_one_source_content.return_value = SimpleNamespace(content=["English", "עברית"])
+        fraction = ENumber(key="fraction", display_en_name="0.5",
+                           contexts=[NumberContext(en_context="half", source_keys=["s1"])])
+        self.logic.db.get_enumbers_by_value.return_value = [fraction]
+        self.sources["fraction"] = [self.sources["first"][1]]
+        with patch("backend.app.controllers.number_search_controller.NumberSearchLogic", return_value=self.logic), \
+             patch("backend.db.DBFactory.DBFactory.get_prod_db_mongo", return_value=self.logic.db), \
+             patch("backend.monitoring.audit.get_action_log", new=MagicMock()):
+            app = AppTest.from_string('from frontend.pages.number_search import render\nrender("en")').run()
+            app.text_input[0].set_value("1/0").run()
+            self.logic.db.get_enumbers_by_value.assert_not_called()
+            self.assertTrue(any("zero" in element.value.lower() for element in app.markdown))
+            app.text_input[0].set_value("1/2").run()
+            self.assertFalse(app.exception)
+            self.logic.db.get_enumbers_by_value.assert_called_once_with("0.5")
+            self.assertEqual(app.session_state["number_search_response"].result.total_count, 1)
+            self.assertEqual(app.query_params["type"], "number")
+            self.assertEqual(app.query_params["value"], "1/2")
+
+            restored = AppTest.from_string('from frontend.pages.number_search import render\nrender("en")')
+            restored.query_params["type"] = "unit"
+            restored.query_params["value"] = "year"
+            restored.run()
+            self.assertFalse(restored.exception)
+            self.assertEqual(restored.selectbox[0].value, "year")
+            self.assertEqual([row.value for row in restored.session_state["unit_search_response"].result.rows],
+                             ["2", "10"])
+            self.logic.db.get_enumbers_by_unit.assert_called_once_with("year")
+            restored.run()
+            self.logic.db.get_enumbers_by_unit.assert_called_once_with("year")
 
     def test_unit_occurrences_match_number_search_for_selected_unit(self):
         unit_result = self.logic.execute_by_unit("year", LANG_HE)

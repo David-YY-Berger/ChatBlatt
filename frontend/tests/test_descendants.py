@@ -11,6 +11,7 @@ sys.path.insert(0, str(ROOT / "frontend"))
 
 from streamlit.testing.v1 import AppTest
 
+from frontend.tests.helpers import query_param_values
 from backend.app.logic.lineage_logic import lineage_path, load_lineage_graph
 from backend.models_db.Enums import RelType, RoleType, TimePeriod
 from backend.models_db.Rel import Rel
@@ -159,9 +160,9 @@ render(lang)
                              "Abraham (אברהם) (Bereishit (Torah) 2:1, Bereishit (Torah) 12:1) →\n"
                              "Isaac (יצחק) (Bereishit (Torah) 2:1) →\n"
                              "Jacob (יעקב) (No sources recorded.) →\nDan (דן)")
-            self.assertEqual(app.query_params["lineage_mode"], ["descendants"])
-            self.assertEqual(app.query_params["lineage_start"], ["a"])
-            self.assertEqual(app.query_params["lineage_target"], ["d"])
+            self.assertEqual(query_param_values(app, "lineage_mode"), ["descendants"])
+            self.assertEqual(query_param_values(app, "lineage_start"), ["a"])
+            self.assertEqual(query_param_values(app, "lineage_target"), ["d"])
             events = app.session_state["_metrics_events"]
             self.assertEqual(len(events), 1)
             self.assertEqual(events[0]["tree_type"], "descendants")
@@ -211,7 +212,7 @@ render("en")
             self.assertEqual(app.selectbox[1].value, "b")
             self.assertEqual(app.session_state["_metrics_events"][-1]["entity_ids"], "d,b")
             self.assertEqual(len(app.session_state["_metrics_events"]), 2)
-            self.assertEqual(app.query_params["admin"], ["false"])
+            self.assertEqual(query_param_values(app, "admin"), ["false"])
 
     def test_invalid_url_does_not_run_search(self):
         app = AppTest.from_string('from pages.descendants import render\nrender("en")')

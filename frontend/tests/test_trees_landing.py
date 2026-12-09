@@ -22,7 +22,8 @@ render("en")
         with patch("pages.trees.navigation.go") as go:
             app.run()
             self.assertFalse(app.exception)
-            self.assertEqual(len(app.get("imgs")), 4)
+            images = app.get("imgs") or app.get("image")
+            self.assertEqual(sum(len(image.value) for image in images), 4)
             self.assertEqual(
                 [button.label for button in app.button],
                 ["Family Tree", "Places Visited", "Descendants", "Studied From"],

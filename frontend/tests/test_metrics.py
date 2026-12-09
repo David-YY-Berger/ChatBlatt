@@ -9,6 +9,7 @@ sys.path.insert(0, str(ROOT / "frontend"))
 
 from streamlit.testing.v1 import AppTest
 
+from frontend.tests.helpers import query_param_values
 import metrics
 import navigation
 from pages import source_search_logic
@@ -55,7 +56,7 @@ if st.button("record"):
         app.run()
         self.assertEqual(app.session_state["_metrics_admin"], "true")
         app.button[0].click().run()
-        self.assertEqual(app.query_params["admin"], ["true"])
+        self.assertEqual(query_param_values(app, "admin"), ["true"])
         app.button[1].click().run()
         self.assertNotIn("_metrics_events", app.session_state)
         app.query_params["admin"] = "invalid"

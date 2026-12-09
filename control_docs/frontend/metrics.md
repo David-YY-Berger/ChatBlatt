@@ -134,11 +134,16 @@ configured. Details, key names and privacy: [system_monitor.md](system_monitor.m
 
 ## Verification
 
-Run the frontend regression tests from the project root:
+Run the complete isolated regression set from the project root:
 
 ```powershell
-.\venv\Scripts\python.exe -m unittest frontend.tests.test_metrics frontend.tests.test_research_mcp frontend.tests.test_navigation_menu frontend.tests.test_selector_fragments frontend.tests.test_source_search_pdf frontend.tests.test_entity_relationships
-node --test frontend\tests\test_metrics_client.js
+.\venv\Scripts\python.exe run_tests.py
+```
+
+For just the browser client, run its local Node harness:
+
+```powershell
+node --test frontend\components\metrics_client\metrics.test.js
 ```
 
 For browser testing without sending real data, run

@@ -2,17 +2,20 @@ import os
 import sys
 import unittest
 from pathlib import Path
-from unittest.mock import MagicMock, PropertyMock, patch
+from unittest.mock import MagicMock, patch
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
 from streamlit.runtime.pages_manager import PagesManager
 from streamlit.testing.v1 import AppTest
-from streamlit.util import calc_md5
+from streamlit.util import calc_hash
 
 from frontend import app
-import metrics
+
+
+def _page_hash(page_name):
+    return calc_hash(page_name)
 
 
 @patch("backend.monitoring.audit.get_action_log", new=MagicMock())
@@ -21,7 +24,7 @@ class DeploymentEntrypointTests(unittest.TestCase):
         for lang, expected in (("en", "What is an MCP?"), ("he", "מהו MCP?")):
             with self.subTest(lang=lang):
                 test_app = AppTest.from_file(str(ROOT / "streamlit_app.py"))
-                test_app._page_hash = calc_md5("mcp_setup")
+                test_app._page_hash = _page_hash("mcp_setup")
                 test_app.session_state["lang"] = lang
                 with patch.dict(os.environ, {"MCP_ENABLED": "true", "DEPLOYMENT_SETUP": "railway_prod"}), \
                      patch.object(PagesManager, "uses_pages_directory", None):
@@ -39,7 +42,7 @@ class DeploymentEntrypointTests(unittest.TestCase):
                     testing = setup is DeploymentSetup.STREAMLIT_TESTING
                     with self.subTest(lang=lang, admin=admin, setup=setup.value):
                         test_app = AppTest.from_file(str(ROOT / "streamlit_app.py"))
-                        test_app._page_hash = calc_md5("mcp_setup")
+                        test_app._page_hash = _page_hash("mcp_setup")
                         test_app.session_state["lang"] = lang
                         test_app.query_params["admin"] = "true" if admin else "false"
                         with patch.dict(os.environ, {"MCP_ENABLED": "true", "DEPLOYMENT_SETUP": setup.value}), \
@@ -57,7 +60,7 @@ class DeploymentEntrypointTests(unittest.TestCase):
         for lang in ("en", "he"):
             with self.subTest(lang=lang):
                 test_app = AppTest.from_file(str(ROOT / "streamlit_app.py"))
-                test_app._page_hash = calc_md5("mcp_setup")
+                test_app._page_hash = _page_hash("mcp_setup")
                 test_app.session_state["lang"] = lang
                 with patch.dict(os.environ, {"MCP_ENABLED": "false", "DEPLOYMENT_SETUP": "railway_prod"}), \
                      patch.object(PagesManager, "uses_pages_directory", None):
@@ -79,7 +82,7 @@ class DeploymentEntrypointTests(unittest.TestCase):
 
     def test_direct_page_load_runs_shared_app_before_renderer(self):
         test_app = AppTest.from_file(str(ROOT / "streamlit_app.py"))
-        test_app._page_hash = calc_md5("source_search")
+        test_app._page_hash = _page_hash("source_search")
 
         with patch.dict(os.environ, {"DEPLOYMENT_SETUP": "railway_prod"}), \
              patch.object(PagesManager, "uses_pages_directory", None), \
