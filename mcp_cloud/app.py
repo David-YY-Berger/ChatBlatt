@@ -6,10 +6,10 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
 
-import streamlit as st
 from starlette.middleware import Middleware
 from starlette.responses import PlainTextResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
+from streamlit.starlette import App
 
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
@@ -46,7 +46,7 @@ mcp_app: ASGIApp | None = None
 
 
 @asynccontextmanager
-async def lifespan(_app: st.App) -> AsyncIterator[None]:
+async def lifespan(_app: App) -> AsyncIterator[None]:
     global mcp_app
     from system_common.DeploymentSetup import get_deployment_setup
 
@@ -70,4 +70,4 @@ async def lifespan(_app: st.App) -> AsyncIterator[None]:
         mcp_app = None
 
 
-app = st.App(Path(__file__).with_name("page.py"), middleware=[Middleware(McpRouter)], lifespan=lifespan)
+app = App(Path(__file__).with_name("page.py"), middleware=[Middleware(McpRouter)], lifespan=lifespan)
