@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import os
+import logging
 from pathlib import Path
 from uuid import uuid4
 
@@ -16,6 +17,8 @@ from system_common.UrlPaths import BASE_URL, PARAM_ADMIN, PARAM_LANG, PARAM_NAVI
 MEASUREMENT_ID = os.environ.get("GA4_MEASUREMENT_ID", "G-9ZHLKD65GM")
 _ADMIN_STATE = "_metrics_admin"
 _EVENTS = "_metrics_events"
+_AUDIT_SESSION = "_audit_session"
+_AUDIT_PAGE = "_audit_page"
 _ORIGIN_HINTS = {"entity_relationship_sources", "descendants_entity_search", "descendants_source_search"}
 _component = components.declare_component(
     "eitz_metrics", path=str(Path(__file__).parent / "components" / "metrics_client")
@@ -65,7 +68,33 @@ def shared_params() -> dict[str, str]:
     return params
 
 
+def _audit(name: str, lang: str, params: dict) -> None:
+    """Save the action in Redis (every setup, admin sessions tagged); never raises into the UI."""
+    try:
+        from backend.monitoring.audit import get_action_log
+        from backend.monitoring.models import ActionEvent, clip_params
+
+        session = st.session_state.setdefault(_AUDIT_SESSION, uuid4().hex[:8])
+        get_action_log().record(ActionEvent(
+            name=name, session=session, lang=lang,
+            page=st.session_state.get(_AUDIT_PAGE, ""),
+            admin=admin_params().get(PARAM_ADMIN) == "true",
+            params=clip_params(params),
+        ))
+    except Exception as exc:
+        logging.getLogger(__name__).warning("Action audit failed (%s).", type(exc).__name__)
+
+
+def record_page_view(page_path: str, lang: str) -> None:
+    """Audit-only event (Google Analytics tracks page views itself in the browser component)."""
+    if st.session_state.get(_AUDIT_PAGE) == page_path:
+        return
+    st.session_state[_AUDIT_PAGE] = page_path
+    _audit("page_view", lang, {"path": page_path or "/"})
+
+
 def record(name: str, lang: str, **params: str | int) -> None:
+    _audit(name, lang, params)
     if is_testing_environment() or admin_params().get(PARAM_ADMIN) == "true":
         return
     events = st.session_state.setdefault(_EVENTS, [])

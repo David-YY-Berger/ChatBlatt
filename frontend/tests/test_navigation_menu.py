@@ -8,6 +8,12 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from frontend import app
 
 
+def _build_navigation(lang):
+    page, menu_groups = app._navigate(lang)
+    app._render_menus(menu_groups, lang)
+    return page
+
+
 class MobileMenuTests(unittest.TestCase):
     def test_about_link_is_after_home_and_before_number_search(self):
         streamlit = MagicMock()
@@ -22,7 +28,7 @@ class MobileMenuTests(unittest.TestCase):
         with patch.object(app, "st", streamlit), \
              patch.object(app, "_render_desktop_menu") as desktop, \
              patch.object(app, "_render_mobile_menu") as mobile:
-            app._build_navigation("en")
+            _build_navigation("en")
 
         expected = [
             ("", ["Home"]),
@@ -79,7 +85,7 @@ class MobileMenuTests(unittest.TestCase):
         with patch.object(app, "st", streamlit), \
              patch.object(app, "_render_desktop_menu"), \
              patch.object(app, "_render_mobile_menu") as mobile:
-            app._build_navigation("en")
+            _build_navigation("en")
 
         mobile_groups = mobile.call_args.args[0]
         self.assertIn(
@@ -101,7 +107,7 @@ class MobileMenuTests(unittest.TestCase):
         with patch.object(app, "st", streamlit), \
              patch.object(app, "_render_desktop_menu"), \
              patch.object(app, "_render_mobile_menu") as mobile:
-            app._build_navigation("en")
+            _build_navigation("en")
 
         mobile_groups = mobile.call_args.args[0]
         tree_group = next(pages for title, pages in mobile_groups if title == "Trees")

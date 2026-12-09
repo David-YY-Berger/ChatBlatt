@@ -49,6 +49,12 @@ invalid or missing value fails rather than defaulting to production, except that
 `BASE_URL` falls back to the Railway URL for tooling that runs without a deployment.
 `EITZ_HABINA_BASE_URL` is no longer read.
 
+**Redis audit store.** Each setup writes its audit lists under its own key prefix
+(`eitz:railway_prod:*`, `eitz:streamlit_prod:*`, `eitz:streamlit_testing:*`) in one free
+Upstash Redis database (`REDIS_URL`); `REDIS_URL_<SETUP>` optionally gives a setup its own
+database. Add the URL as a secret to every deployment and to each MCP app, since both write.
+Unset means the audit is silently disabled. Details: [system monitor](../frontend/system_monitor.md).
+
 ## Tasks and choices
 
 1. Inventory, without printing secret values: deployment URLs, branch/commit, hosting

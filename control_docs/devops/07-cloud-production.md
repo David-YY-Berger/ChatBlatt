@@ -16,7 +16,10 @@ real infrastructure; its state may contain secrets.
 For a podcast: compare a VM, managed container service and Kubernetes control
 plane; compare AWS IAM/VPC/EC2/S3 with GCP IAM/VPC/Compute Engine/Cloud Storage.
 Explain shared responsibility, least privilege, egress, storage, and why free quotas
-are not the same as a permanently free production architecture.
+are not the same as a permanently free production architecture. Today's only managed
+add-on besides MongoDB is the optional free Upstash Redis used by the
+[system monitor](../frontend/system_monitor.md); treat its free-tier request limits as a
+constraint when changing how often the audit is written or read.
 
 ## Labs that don't require a cloud bill
 

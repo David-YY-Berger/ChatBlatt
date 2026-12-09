@@ -26,6 +26,12 @@ The deployment requirements include `sentence-transformers`, FAISS and other
 substantial dependencies, so build size, model downloads, memory and cold starts
 must be measured, not assumed small.
 
+The nginx `/mcp` location forwards `X-Forwarded-For` so MCP calls can be grouped per caller
+(`deploy/nginx.conf.template`). `/mcp` is still the only path routed to MCP, so the MCP
+`/health` endpoint is reached by the web app internally at `127.0.0.1:8502/health`, not through
+nginx. Add `REDIS_URL` to the container's environment to enable the
+[system monitor](../frontend/system_monitor.md) audit; without it the app still runs.
+
 ## Labs
 
 1. Review the existing Dockerfile, start script and nginx proxy; draw the processes

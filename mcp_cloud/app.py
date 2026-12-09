@@ -21,6 +21,12 @@ class McpRouter:
         self.app = app
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        if scope["type"] == "http" and scope["path"] == "/health":
+            if mcp_app is None:
+                await PlainTextResponse("MCP is disabled", status_code=503)(scope, receive, send)
+            else:
+                await mcp_app(scope, receive, send)
+            return
         if scope["type"] == "http" and scope["path"] == "/":
             method = scope["method"]
             accepts_html = any(

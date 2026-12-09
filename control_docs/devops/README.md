@@ -79,6 +79,10 @@ A module marked as dependent on another can still be read independently.
 - The Streamlit site can remain public while Railway is removed. Hosted MCP
   behavior and database access must be demonstrated before Railway's endpoint is
   considered replaced.
+- A public `/system_monitor` page shows host health, MCP reachability and the last
+  30 UI actions / 100 MCP calls, stored in capped lists in a free Upstash Redis database
+  (`REDIS_URL`, keys prefixed per `DEPLOYMENT_SETUP`). Redis is optional: without it the
+  app works and the audit is skipped. See [system monitor](../frontend/system_monitor.md).
 
 For podcast generation: the app's website, backend logic, database and search indexes
 are the focus of the DevOps exercises. The pipeline is background context, not a

@@ -29,6 +29,9 @@ search query parameters to the destination. See [overview.md](overview.md) for s
 | Studied-from tree | `/trees_studied_from_tree` | `studied_from` |
 | Places visited | `/trees_places_visited` | `places_visited` |
 | Descendants | `/trees_descendants` | `descendants` |
+| System monitor (public, not in any menu; renders without site chrome or analytics) | `/system_monitor` | `system_monitor` |
+
+See [system_monitor.md](system_monitor.md) for the dashboard.
 
 The Symbols page key and URL path remain defined internally, but the page is
 not exposed in Entity Search navigation.

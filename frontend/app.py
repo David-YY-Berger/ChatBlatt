@@ -23,12 +23,12 @@ import metrics
 from components.header import render_header
 from components.layout import apply_layout, language_selector
 from translations1 import get_text, is_rtl
-from pages import about, entity_search, home, mcp_setup, number_search, source_search, trees
+from pages import about, entity_search, home, mcp_setup, number_search, source_search, system_monitor, trees
 from pages.about_content import SECTIONS
 from system_common.Constants import (
     DEFAULT_LANG,
     PAGE_HOME, PAGE_ABOUT, PAGE_MCP, PAGE_NUMBER_SEARCH, PAGE_SOURCE_SEARCH,
-    PAGE_ENTITY_SEARCH, PAGE_TREES,
+    PAGE_ENTITY_SEARCH, PAGE_SYSTEM_MONITOR, PAGE_TREES,
     PAGE_PEOPLE, PAGE_PLACES, PAGE_NATIONS, PAGE_TRIBES, PAGE_SYMBOLS,
     PAGE_FAMILY_TREE, PAGE_STUDIED_FROM, PAGE_PLACES_VISITED, PAGE_DESCENDANTS,
 )
@@ -59,6 +59,8 @@ def _sync_lang_param(lang: str) -> None:
 
 def _renderer(page_key: str):
     """The function that renders `page_key`, called with the current language."""
+    if page_key == PAGE_SYSTEM_MONITOR:
+        return system_monitor.render
     if page_key == PAGE_HOME:
         return home.render
     if page_key == PAGE_ABOUT:
@@ -81,6 +83,8 @@ def _renderer(page_key: str):
 
 
 def _page_title(page_key: str, lang: str) -> str:
+    if page_key == PAGE_SYSTEM_MONITOR:
+        return "System Monitor"
     if page_key in ABOUT_SECTION_PAGES:
         language = "he" if is_rtl(lang) else "en"
         section_id = ABOUT_SECTION_PAGES[page_key]
@@ -107,15 +111,17 @@ def _make_page(page_key: str, lang: str) -> st.Page:
     )
 
 
-def _build_navigation(lang: str):
-    """Every page has its own URL (see system_common/UrlPaths.py)."""
+def _navigate(lang: str):
+    """Every page has its own URL (see system_common/UrlPaths.py). Returns (current page, menu groups)."""
     pages = {key: _make_page(key, lang) for key in URL_PATHS}
     navigation.register_pages(pages)
     menu_groups = _navigation_menu_groups(pages, lang)
-    page = st.navigation(list(pages.values()), position="hidden")
+    return st.navigation(list(pages.values()), position="hidden"), menu_groups
+
+
+def _render_menus(menu_groups: list[tuple[str, list]], lang: str) -> None:
     _render_desktop_menu(menu_groups)
     _render_mobile_menu(menu_groups, lang)
-    return page
 
 
 def _navigation_menu_groups(pages: dict, lang: str) -> list[tuple[str, list]]:
@@ -200,6 +206,13 @@ def main() -> None:
     )
 
     _init_state()
+    lang = st.session_state["lang"]
+    page, menu_groups = _navigate(lang)
+    if page.url_path == URL_PATHS[PAGE_SYSTEM_MONITOR]:
+        # A standalone operations page: no site header, menus, footer or analytics.
+        page.run()
+        return
+
     metrics.init_admin()
     apply_layout(st.session_state["lang"])
 
@@ -221,7 +234,8 @@ def main() -> None:
     if metrics.is_testing_environment():
         st.warning(get_text("ui.testing_banner", lang))
 
-    page = _build_navigation(lang)
+    _render_menus(menu_groups, lang)
+    metrics.record_page_view(page.url_path, lang)
     metrics.render(lang)
     if page.url_path not in {URL_PATHS[key] for key in ENTITY_PAGES}:
         st.session_state.pop("_metrics_entity_url", None)

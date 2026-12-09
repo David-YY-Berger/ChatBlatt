@@ -16,6 +16,14 @@ For a podcast: compare an app that is running but cannot reach Mongo with an app
 whose homepage loads but similarity search is broken. Explain why analytics
 about visitors is not a substitute for operational health.
 
+**What exists today:** the public `/system_monitor` page (see
+[system monitor](../frontend/system_monitor.md)) is a manual or 10-second
+health view: web and MCP CPU/memory/disk, MCP reachability via `GET /health`, Redis latency,
+the last 30 UI actions and last 100 MCP calls. It is a human dashboard, not alerting or an
+SLO measurement, and it reports the MCP as offline rather than failing when it is down. Use
+it as the first manual check in the exercises below. The Redis data is small, capped and
+pseudonymous; it is not a log archive.
+
 ## Exercises
 
 1. Draw failure paths: Streamlit unavailable, DB unreachable/permission denied,

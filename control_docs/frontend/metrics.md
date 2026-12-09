@@ -125,6 +125,13 @@ fields; consult Google's property settings and privacy documentation. Analytics
 is intended to measure application usage, not to capture personal search text.
 Entity names are public database content, not the visitor's identity.
 
+## Redis action audit
+
+Independently of GA4, `metrics.record()` also writes every action to the capped Redis list
+shown on `/system_monitor` (last 30; page views too). Unlike GA4 this includes the testing
+site and `admin=true` sessions (tagged `admin`). It is fail-silent when Redis is not
+configured. Details, key names and privacy: [system_monitor.md](system_monitor.md).
+
 ## Verification
 
 Run the frontend regression tests from the project root:

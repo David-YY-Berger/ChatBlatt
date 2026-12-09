@@ -103,6 +103,16 @@ means there are no more results. Tool arguments are JSON objects.
 `offset` defaults to `0`. Entity and relationship keys should come from tool
 results rather than being guessed.
 
+## Health endpoint and call audit
+
+`GET /health` on the MCP (also forwarded by the Streamlit Cloud `McpRouter`; on Railway it is
+reachable internally at `127.0.0.1:8502/health`) returns JSON with CPU/memory stats, uptime,
+tools exposed and calls since start. It is read by `/system_monitor`. Every tool call is also
+written to the capped Redis list `eitz:{DEPLOYMENT_SETUP}:mcp_calls` (last 100) with tool,
+outcome, duration, clipped arguments and a pseudonymous session id (caller IP via
+`X-Forwarded-For` + user agent, or `Mcp-Session-Id` when sent). See
+[system_monitor](../frontend/system_monitor.md).
+
 ## Railway deployment
 
 The Docker entrypoint runs Streamlit and the MCP server as separate processes,
