@@ -40,11 +40,11 @@ class McpRouter:
             return
         if scope["type"] == "http" and scope["path"] == "/":
             method = scope["method"]
-            accepts_html = any(
-                name.lower() == b"accept" and b"text/html" in value.lower()
+            accepts_stream = any(
+                name.lower() == b"accept" and b"text/event-stream" in value.lower()
                 for name, value in scope["headers"]
             )
-            if method in {"POST", "DELETE"} or (method == "GET" and not accepts_html):
+            if method in {"POST", "DELETE"} or (method == "GET" and accepts_stream):
                 if mcp_app is None:
                     await PlainTextResponse("MCP is disabled or still starting", status_code=503)(scope, receive, send)
                 else:
