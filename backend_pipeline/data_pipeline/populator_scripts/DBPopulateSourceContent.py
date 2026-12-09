@@ -1,5 +1,6 @@
 import concurrent.futures
 import csv
+import os
 import re
 
 from bson import ObjectId
@@ -46,43 +47,28 @@ class DBPopulateSourceContent(DBParentClass):
         # self.db.delete_collection(CollectionName.FS)
 
     def fetch_and_init_process_sefaria_passages(self, process_function, start_index):
-        ''' includes BT and TN'''
-
-        # 12487 last gemara entry before tanach entry
+        """Fetch TN and BT passages in index order; stop and raise on failure."""
         references = self.load_references_from_local_json(start_index)
         book_name_set = set()
         sefaria_fetcher = SefariaFetcher()
 
-        # Use ThreadPoolExecutor to parallelize the fetching of passages
-        with concurrent.futures.ThreadPoolExecutor() as executor:
-            # Submit all fetch tasks to the executor
-            futures = {
-                executor.submit(
-                    sefaria_fetcher.fetch_sefaria_passage_as_Source_from_data, ref
-                ): ref
-                for ref in references
-            }
-
-            for completed_fetch in concurrent.futures.as_completed(futures):
-
-                ref = futures[completed_fetch]
-                try:
-                    source_content = completed_fetch.result()
-                    errors = source_content.is_valid_else_get_error_list()
-                    if len(errors) > 0:
-                        print(f"empty source! {ref} {start_index}")
-                        raise InvalidDataError(ref, start_index, errors)
-
-                    start_index += 1
-                    if source_content.get_book() not in book_name_set:
-                        book_name_set.add(source_content.get_book())
-                        print(f"{source_content.get_book()} -- {SystemFunctions.get_ts_str()} -- {start_index}")
-
-                    process_function(source_content, ref, start_index)
-
-                except Exception as e:
-                    print(f"Error fetching reference {ref} index {start_index}: {e}")
-                    break
+        with concurrent.futures.ThreadPoolExecutor(max_workers=8) as executor:
+            for offset in range(0, len(references), 64):
+                batch = references[offset:offset + 64]
+                futures = [executor.submit(sefaria_fetcher.fetch_sefaria_passage_as_Source_from_data, ref)
+                           for ref in batch]
+                for position, (ref, future) in enumerate(zip(batch, futures), start=start_index + offset):
+                    try:
+                        source_content = future.result()
+                        errors = source_content.is_valid_else_get_error_list()
+                        if errors:
+                            raise InvalidDataError(ref, position, errors)
+                        if source_content.get_book() not in book_name_set:
+                            book_name_set.add(source_content.get_book())
+                            print(f"{source_content.get_book_name()} -- {SystemFunctions.get_ts_str()} -- {position}")
+                        process_function(source_content, ref, position)
+                    except Exception as exc:
+                        raise RuntimeError(f"Failed at passage index {position}: {ref!r}") from exc
 
         print(f"finished - {SystemFunctions.get_ts_str()}")
 
@@ -196,10 +182,12 @@ class DBPopulateSourceContent(DBParentClass):
     ############################################ Helper Functions ######################################################
     @staticmethod
     def load_references_from_local_json(start_index = 0):
-        references = OsFunctions.open_json_file(Paths.SEFARIA_INDEX_BT_PASSAGES)
-        if references is None:
-            return None
-
+        if start_index < 0:
+            raise ValueError("start_index must be non-negative")
+        path = os.environ.get("SEFARIA_PASSAGES_JSON", Paths.SEFARIA_INDEX_BT_PASSAGES)
+        references = OsFunctions.open_json_file(path)
+        if not isinstance(references, list):
+            raise ValueError(f"Passage index must be a JSON array: {path}")
         return references[start_index:]
 
     ############################################# One time use (upon db reset) ############################################################

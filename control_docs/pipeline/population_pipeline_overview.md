@@ -27,7 +27,9 @@ is duplicated or reimplemented.
 
 ## Run order
 
-1. **`DBPopulateSourceContent`** — fetches passages from Sefaria into `Sources.*`.
+1. **`DBPopulateSourceContent`** — fetches TN/BT passages from the Sefaria Texts API into
+   `Sources.*`, using a local passage index. Input, API, resume and extension details:
+   [`../data_model/source_content.md`](../data_model/source_content.md).
 2. **`DBPrePopulateAmbiguosEntitys`** — seeds well-known, name-ambiguous people (two kings
    named Joash, etc.) as separate `EPerson`s *before* any source-derived entity exists, so
    later mentions route to the right one. Details: `entity_prepopulation.md`.
