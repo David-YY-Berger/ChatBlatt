@@ -15,6 +15,7 @@ FALLBACK_LANG = LANG_EN
 
 PAGE_HOME = "home"
 PAGE_SYSTEM_MONITOR = "system_monitor"
+PAGE_DOWNLOAD_SOURCES_MD = "download_sources_md"
 PAGE_ABOUT = "about"
 PAGE_MCP = "mcp"
 PAGE_NUMBER_SEARCH = "number_search"

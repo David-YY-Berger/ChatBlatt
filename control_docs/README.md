@@ -59,6 +59,11 @@ govern how these docs get used and maintained.
 | [`app/controllers.md`](app/controllers.md) | Backend controllers that serve the frontend |
 | [`app/mcp.md`](app/mcp.md) | MCP tools, deployment, access and analytics |
 
+## Hidden tools (unlisted, not part of the product)
+| Doc | Covers |
+|---|---|
+| [`hidden_tools/download_sources_md.md`](hidden_tools/download_sources_md.md) | `/download_sources_md`: standalone Mishnah (Hebrew + English + Kehati) Markdown export page and script |
+
 ## Maintenance rule
 After *any* code change — including ad hoc fixes made mid-task, not just planned feature
 work — check this index for a doc that covers the touched area and update it in place

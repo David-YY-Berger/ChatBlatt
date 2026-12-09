@@ -23,12 +23,12 @@ import metrics
 from components.header import render_header
 from components.layout import apply_layout, language_selector
 from translations1 import get_text, is_rtl
-from pages import about, entity_search, home, mcp_setup, number_search, source_search, system_monitor, trees
+from pages import about, download_sources_md, entity_search, home, mcp_setup, number_search, source_search, system_monitor, trees
 from pages.about_content import SECTIONS
 from system_common.Constants import (
     DEFAULT_LANG,
     PAGE_HOME, PAGE_ABOUT, PAGE_MCP, PAGE_NUMBER_SEARCH, PAGE_SOURCE_SEARCH,
-    PAGE_ENTITY_SEARCH, PAGE_SYSTEM_MONITOR, PAGE_TREES,
+    PAGE_ENTITY_SEARCH, PAGE_SYSTEM_MONITOR, PAGE_DOWNLOAD_SOURCES_MD, PAGE_TREES,
     PAGE_PEOPLE, PAGE_PLACES, PAGE_NATIONS, PAGE_TRIBES, PAGE_SYMBOLS,
     PAGE_FAMILY_TREE, PAGE_STUDIED_FROM, PAGE_PLACES_VISITED, PAGE_DESCENDANTS,
 )
@@ -61,6 +61,8 @@ def _renderer(page_key: str):
     """The function that renders `page_key`, called with the current language."""
     if page_key == PAGE_SYSTEM_MONITOR:
         return system_monitor.render
+    if page_key == PAGE_DOWNLOAD_SOURCES_MD:
+        return download_sources_md.render
     if page_key == PAGE_HOME:
         return home.render
     if page_key == PAGE_ABOUT:
@@ -85,6 +87,8 @@ def _renderer(page_key: str):
 def _page_title(page_key: str, lang: str) -> str:
     if page_key == PAGE_SYSTEM_MONITOR:
         return "System Monitor"
+    if page_key == PAGE_DOWNLOAD_SOURCES_MD:
+        return "Mishnah Sources Export"
     if page_key in ABOUT_SECTION_PAGES:
         language = "he" if is_rtl(lang) else "en"
         section_id = ABOUT_SECTION_PAGES[page_key]
@@ -208,8 +212,8 @@ def main() -> None:
     _init_state()
     lang = st.session_state["lang"]
     page, menu_groups = _navigate(lang)
-    if page.url_path == URL_PATHS[PAGE_SYSTEM_MONITOR]:
-        # A standalone operations page: no site header, menus, footer or analytics.
+    if page.url_path in (URL_PATHS[PAGE_SYSTEM_MONITOR], URL_PATHS[PAGE_DOWNLOAD_SOURCES_MD]):
+        # Standalone hidden pages: no site header, menus, footer or analytics.
         page.run()
         return
 

@@ -2,6 +2,8 @@
 
 import os
 import sys
+import time
+import traceback
 from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 from pathlib import Path
@@ -9,7 +11,15 @@ from pathlib import Path
 from starlette.middleware import Middleware
 from starlette.responses import PlainTextResponse
 from starlette.types import ASGIApp, Receive, Scope, Send
+from streamlit import __version__ as st_version
 from streamlit.starlette import App
+
+_START = time.monotonic()
+
+
+def _log(message: str) -> None:
+    print(f"[mcp_cloud +{time.monotonic() - _START:.1f}s] {message}", file=sys.stderr, flush=True)
+
 
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
@@ -48,26 +58,36 @@ mcp_app: ASGIApp | None = None
 @asynccontextmanager
 async def lifespan(_app: App) -> AsyncIterator[None]:
     global mcp_app
-    from system_common.DeploymentSetup import get_deployment_setup
+    try:
+        _log("lifespan: loading deployment setup")
+        from system_common.DeploymentSetup import get_deployment_setup
 
-    get_deployment_setup()
-    enabled = os.environ.get("MCP_ENABLED", "true")
-    if enabled not in {"true", "false"}:
-        raise ValueError("MCP_ENABLED must be true or false.")
-    if enabled == "false":
-        yield
-        return
+        get_deployment_setup()
+        enabled = os.environ.get("MCP_ENABLED", "true")
+        _log(f"lifespan: MCP_ENABLED={enabled}")
+        if enabled not in {"true", "false"}:
+            raise ValueError("MCP_ENABLED must be true or false.")
+        if enabled == "false":
+            yield
+            return
 
-    os.environ["EITZ_DB_READ_ONLY"] = "true"
-    from research_mcp import mcp
+        os.environ["EITZ_DB_READ_ONLY"] = "true"
+        _log("lifespan: importing research_mcp (heavy imports, DB setup)")
+        from research_mcp import mcp
 
-    mcp.settings.streamable_http_path = "/"
-    mcp_app = mcp.streamable_http_app()
+        _log("lifespan: research_mcp imported, building MCP app")
+        mcp.settings.streamable_http_path = "/"
+        mcp_app = mcp.streamable_http_app()
+    except BaseException:
+        _log("lifespan: STARTUP FAILED\n" + traceback.format_exc())
+        raise
     try:
         async with mcp.session_manager.run():
+            _log("lifespan: startup complete")
             yield
     finally:
         mcp_app = None
 
 
+_log(f"module loaded: python {sys.version.split()[0]}, streamlit {st_version}")
 app = App(Path(__file__).with_name("page.py"), middleware=[Middleware(McpRouter)], lifespan=lifespan)
