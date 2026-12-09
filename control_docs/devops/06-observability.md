@@ -91,7 +91,7 @@ and `Faiss` contains FAISS semantic and BM25 keyword indexes. Tanach and Babylon
 Talmud are currently populated; Talmud Yerushalmi, Midrash and Mishna are planned.
 As the corpus grows, storage, memory and search latency may change, so operational
 measurements matter. The user intends to keep the Streamlit website and retire
-Railway, while preserving the option to restore its Docker path. The desired MCP
-target is the testing environment but must be proven feasible. The app already has
+Railway, while preserving the option to restore its Docker path. The Community Cloud
+MCP entrypoint is locally tested but still needs hosted verification. The app already has
 privacy-conscious GA4 usage analytics, but the proposed operational baselines,
 smoke-test review and incident exercises are not implied by those analytics.

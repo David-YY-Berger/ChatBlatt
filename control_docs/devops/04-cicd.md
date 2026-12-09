@@ -104,6 +104,6 @@ The Fly deployment workflow is being removed; the Railway-compatible Docker path
 should remain available. The code supports a separate Free testing cluster, but its
 provisioning and hosted isolation remain to be verified. Tests must first be inventoried and reviewed with the owner before
 execution or CI selection. The CI/CD pipeline and isolated staging described above
-are goals, not existing safeguards. Hosting MCP in the testing environment is
-desired but must be proven feasible. Avoid accidentally running population tests that
+are goals, not existing safeguards. The Community Cloud MCP entrypoint is locally
+tested but still needs hosted verification. Avoid accidentally running population tests that
 write real data.

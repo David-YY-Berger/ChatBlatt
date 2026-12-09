@@ -79,10 +79,11 @@ invalid or missing value fails rather than defaulting to production, except that
 - The default in `system_common/UrlPaths.py` and the MCP setup page currently refer
   to Railway. Plan code/docs updates so links don't send users to a removed site.
   Update both language strings if the UI message changes; check metrics and MCP docs.
-- The desired MCP target is the Streamlit testing environment. Verify whether that
-  environment can host and expose the MCP endpoint; the standalone Community Cloud
-  entrypoint does not itself expose Railway's `/mcp`. Keep MCP marked unavailable
-  until the replacement works, and test the setup UX and links.
+- Deploy separate production and testing MCP apps using `mcp_cloud/app.py` and
+  their respective read-only secrets. The root URLs serve the standalone MCP
+  page and the same research protocol; verify both hosted deployments before
+  treating either as available. See [MCP deployment](../app/mcp.md#streamlit-community-cloud-deployments).
+  Community Cloud may require a browser visitor to wake an inactive app.
 - Remove the Fly deployment workflow from the repository as requested. GitHub still
   lists the current workflow as active until the deletion reaches the remote branch.
   Then verify it is no longer runnable and check whether the Fly token/service is
@@ -97,8 +98,8 @@ You can identify the code commit, database target, privilege level and analytics
 setting of each environment without revealing secrets; a release and compatible
 rollback are documented and rehearsed. Until Part 2 is complete, label hosted
 testing as **not data-isolated** until the separate testing database is verified.
-When Railway is retired, check the actual public site and the testing-environment
-MCP endpoint (if implemented) rather than treating this checklist as proof.
+When Railway is retired, check the actual public site and the hosted MCP endpoints
+rather than treating this checklist as proof.
 
 **References:** [Streamlit deployment](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app);
 [existing frontend configuration](../frontend/overview.md);
@@ -120,6 +121,7 @@ Tanach and Babylonian Talmud; Talmud Yerushalmi, Midrash and Mishna are planned.
 The user intends to retain the public Streamlit website and retire Railway while
 preserving a way to restore its Docker deployment. The existing Streamlit testing
 site previously pointed to production; the code now supports a separate Free test
-cluster, which must be provisioned and verified before it is called isolated. The desired MCP target is the testing environment, subject to
-technical feasibility and verification. A gated CI/CD release process is a learning
+cluster, which must be provisioned and verified before it is called isolated. The
+separate Community Cloud MCP entrypoint has local tests but still requires hosted
+verification. A gated CI/CD release process is a learning
 goal, not an existing feature.

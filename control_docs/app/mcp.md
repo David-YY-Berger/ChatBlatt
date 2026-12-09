@@ -8,6 +8,36 @@ The MCP URL is chosen by the `DEPLOYMENT_SETUP` system variable (see
 page shows only the URL of the current setup, even in admin mode. No MCP
 authentication is required. Support for remote MCP and its setup varies by chat provider.
 
+## Streamlit Community Cloud deployments
+
+Create two separate Community Cloud apps from this repository and configure both
+to run `mcp_cloud/app.py`. Choose the intended subdomains
+`eitz-habina-mcp` and `eitz-habina-mcp-testing`, respectively. The entrypoint's
+`mcp_cloud/requirements.txt` includes the shared requirements and pins Streamlit
+1.68.0, whose ASGI app support serves the existing MCP alongside the standalone
+information page. The main website continues to use `streamlit_app.py`.
+
+Set root-level Secrets for each app as described in
+[database configuration](../devops/02-database.md):
+production uses `DEPLOYMENT_SETUP="streamlit_prod"` and the production `DB_*`
+reader settings; testing uses `DEPLOYMENT_SETUP="streamlit_testing"` and the
+separate testing `TEST_DB_*` reader settings. Use read-only MongoDB accounts and
+existing indexes. Optionally add `GA4_API_SECRET` for production MCP metrics;
+testing never sends them. The MCP forces read-only application mode.
+
+The browser and Streamable HTTP MCP clients use the same root URL. A browser
+shows the existing translated MCP page, not the full website. `MCP_ENABLED=false`
+disables the protocol and shows the existing unavailable warning; an invalid
+value fails startup. Restart after changing settings.
+
+Community Cloud apps sleep after inactivity and may need a person to wake them
+in a browser before an MCP client can connect. Deployment, chosen subdomains,
+database permissions, actual resource fit, and Gemini compatibility must be
+verified on the hosted apps; local tests alone do not prove them. After deployment,
+check browser rendering, MCP initialization and tool discovery, and a real
+read-only research call for each environment. Do not retire Railway until its
+replacement has passed these checks.
+
 ## GA4 MCP metrics
 
 When `GA4_API_SECRET` is configured, successful and failed tool executions send
