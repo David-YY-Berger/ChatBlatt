@@ -81,6 +81,9 @@ matches; it does not filter them.
 
 ## Tool reference
 
+The MCP setup page includes a bilingual, collapsible overview of the research
+flow and these tools, with their main inputs and outputs.
+
 All list tools use `offset` (default `0`) and `limit` (default `20`, maximum
 `50`) unless noted. Continue with the returned `next_offset`; a `null` value
 means there are no more results. Tool arguments are JSON objects.

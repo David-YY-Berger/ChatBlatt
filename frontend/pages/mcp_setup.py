@@ -1,13 +1,23 @@
 # bs"d - lehagdil torah velahadir
 """Instructions for connecting an AI chat to Eitz Habina."""
 
+import json
 import os
 import re
+from html import escape
 
 import streamlit as st
 
 from translations1 import get_text, is_rtl
 from system_common.DeploymentSetup import get_mcp_url
+
+MCP_TOOL_GROUPS = {
+    "discover": ("find_entities", "get_entity"),
+    "sources": ("search_sources", "get_source_text"),
+    "numbers": ("search_number", "list_units", "search_unit"),
+    "connections": ("places_visited", "family_tree", "lineage_candidates", "lineage"),
+}
+
 SEFARIA_EXAMPLE_SOURCES = {
     "tiberias": (
         "Sukkah.27a-27b",
@@ -141,9 +151,43 @@ def _sefaria_links(example: str, lang: str) -> str:
     return f"**{title}:**\n\n{links}"
 
 
+def _render_tool_map(lang: str) -> None:
+    t = lambda key: get_text(f"mcp_map.{key}", lang)
+    st.subheader(t("title"), anchor="mcp-tool-map")
+    st.caption(t("intro"))
+    stages = ("question", "chat", "tools", "answer")
+    st.markdown(
+        '<div class="mcp-flow">' + "".join(
+            f'<div class="mcp-flow-step mcp-flow-{stage}">'
+            f'<strong>{escape(t(f"flow_{stage}"))}</strong>'
+            f'<span>{escape(t(f"flow_{stage}_detail"))}</span></div>'
+            for stage in stages
+        ) + "</div>",
+        unsafe_allow_html=True,
+    )
+    st.caption(t("scope"))
+    for group, tools in MCP_TOOL_GROUPS.items():
+        with st.container(key=f"mcp_map_{group}"):
+            with st.expander(f"{t(f'group_{group}')} · {len(tools)}"):
+                st.markdown(t(f"group_{group}_description"))
+                rows = [
+                    f"| `{name}` | {t(f'{name}_use')} | {t(f'{name}_input')} | {t(f'{name}_output')} |"
+                    for name in tools
+                ]
+                st.markdown(
+                    f"| {t('column_tool')} | {t('column_use')} | {t('column_input')} | {t('column_output')} |\n"
+                    "| --- | --- | --- | --- |\n" + "\n".join(rows)
+                )
+    st.caption(t("notes"))
+
+
 def render(lang: str) -> None:
     direction = "rtl" if is_rtl(lang) else "ltr"
     alignment = "right" if is_rtl(lang) else "left"
+    mobile_labels = [
+        json.dumps(get_text(f"mcp_map.column_{field}", lang) + ": ", ensure_ascii=False)
+        for field in ("tool", "use", "input", "output")
+    ]
     st.markdown(
         f"""
         <style>
@@ -151,6 +195,35 @@ def render(lang: str) -> None:
         .st-key-mcp_page [data-testid="stCodeBlock"] {{ direction: ltr; text-align: left; }}
         .st-key-mcp_page [data-testid="stCode"] {{ direction: ltr; text-align: left; }}
         .st-key-mcp_page [class*="st-key-mcp_example_answer_"] {{ direction: ltr; text-align: left; }}
+        .st-key-mcp_page .mcp-flow {{ display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: .5rem; }}
+        .st-key-mcp_page .mcp-flow-step {{ border-radius: .65rem; padding: .65rem .8rem; color: #17243b; }}
+        .st-key-mcp_page .mcp-flow-step strong, .st-key-mcp_page .mcp-flow-step span {{ display: block; color: #17243b; }}
+        .st-key-mcp_page .mcp-flow-step strong {{ color: #17243b !important; }}
+        .st-key-mcp_page .mcp-flow-step span {{ font-size: .82rem; line-height: 1.3; margin-top: .2rem; }}
+        .st-key-mcp_page .mcp-flow-question {{ background: #e4e6ff; }}
+        .st-key-mcp_page .mcp-flow-chat {{ background: #d7edff; }}
+        .st-key-mcp_page .mcp-flow-tools {{ background: #d2f3e7; }}
+        .st-key-mcp_page .mcp-flow-answer {{ background: #fff0cf; }}
+        .st-key-mcp_page [class*="st-key-mcp_map_"] table code {{ direction: ltr; unicode-bidi: isolate; white-space: nowrap; }}
+        .st-key-mcp_page [class*="st-key-mcp_map_"] [data-testid="stExpander"] {{ border-radius: .65rem; }}
+        .st-key-mcp_page .st-key-mcp_map_discover [data-testid="stExpander"] {{ border-inline-start: 3px solid #9a8cf3; }}
+        .st-key-mcp_page .st-key-mcp_map_sources [data-testid="stExpander"] {{ border-inline-start: 3px solid #64b6ed; }}
+        .st-key-mcp_page .st-key-mcp_map_numbers [data-testid="stExpander"] {{ border-inline-start: 3px solid #55c99e; }}
+        .st-key-mcp_page .st-key-mcp_map_connections [data-testid="stExpander"] {{ border-inline-start: 3px solid #e8b65c; }}
+        @media (max-width: 600px) {{
+            .st-key-mcp_page [class*="st-key-mcp_map_"] table,
+            .st-key-mcp_page [class*="st-key-mcp_map_"] tbody,
+            .st-key-mcp_page [class*="st-key-mcp_map_"] tr,
+            .st-key-mcp_page [class*="st-key-mcp_map_"] td {{ display: block; width: 100%; }}
+            .st-key-mcp_page [class*="st-key-mcp_map_"] thead {{ display: none; }}
+            .st-key-mcp_page [class*="st-key-mcp_map_"] tr {{ margin-bottom: .7rem; border: 1px solid #536274; border-radius: .5rem; overflow: hidden; }}
+            .st-key-mcp_page [class*="st-key-mcp_map_"] td {{ border: 0; padding: .3rem .6rem; overflow-wrap: anywhere; }}
+            .st-key-mcp_page [class*="st-key-mcp_map_"] details[open] td::before {{ font-weight: 600; }}
+            .st-key-mcp_page [class*="st-key-mcp_map_"] details[open] td:nth-child(1)::before {{ content: {mobile_labels[0]}; }}
+            .st-key-mcp_page [class*="st-key-mcp_map_"] details[open] td:nth-child(2)::before {{ content: {mobile_labels[1]}; }}
+            .st-key-mcp_page [class*="st-key-mcp_map_"] details[open] td:nth-child(3)::before {{ content: {mobile_labels[2]}; }}
+            .st-key-mcp_page [class*="st-key-mcp_map_"] details[open] td:nth-child(4)::before {{ content: {mobile_labels[3]}; }}
+        }}
         </style>
         """,
         unsafe_allow_html=True,
@@ -164,12 +237,14 @@ def render(lang: str) -> None:
         st.markdown(
             f"**{get_text('mcp_ui.toc_title', lang)}:** "
             f"[{get_text('mcp_ui.what_is_mcp_title', lang)}](#what-is-mcp) · "
+            f"[{get_text('mcp_map.title', lang)}](#mcp-tool-map) · "
             f"[{get_text('mcp_ui.examples_section_title', lang)}](#real-examples) · "
             f"[{get_text('mcp_ui.setup_title', lang)}](#set-up-your-own-free-mcp)"
         )
         st.subheader(get_text("mcp_ui.what_is_mcp_title", lang), anchor="what-is-mcp")
         st.markdown(get_text("mcp_ui.introduction", lang))
         st.markdown(get_text("mcp_ui.capabilities", lang))
+        _render_tool_map(lang)
         st.subheader(get_text("mcp_ui.examples_section_title", lang), anchor="real-examples")
         st.caption(get_text("mcp_ui.examples_title", lang))
         st.caption(get_text("mcp_ui.examples_note", lang))
