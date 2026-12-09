@@ -52,6 +52,30 @@ disagreedWith relationships are deliberately excluded everywhere, as are
 symbols and unavailable source filters. Similarity text reorders structural
 matches; it does not filter them.
 
+## Tool reference
+
+All list tools use `offset` (default `0`) and `limit` (default `20`, maximum
+`50`) unless noted. Continue with the returned `next_offset`; a `null` value
+means there are no more results. Tool arguments are JSON objects.
+
+| Tool | Use | Key arguments and example |
+|---|---|---|
+| `find_entities` | Find or list people, places, nations, tribes, numbers, animals, foods, or plants. Approximate name matches are candidates. | `entity_type` required; optional `name`. People filters: `is_woman`, `is_non_jew`, `is_group`, `roles`, `time_periods`; place filter: `place_types`. Example: `{"entity_type":"people","name":"Rabbi Ami"}` |
+| `get_entity` | Get details and paginated relationships for a person, place, nation, or tribe. | `entity_type` and `key` required. Example: `{"entity_type":"people","key":"<entity_key>"}` |
+| `search_sources` | Find source summaries by entity/relationship keys and optional text or source filters. Text must be Hebrew or English, not a mixture. Text similarity ranks structural matches; it is not a text filter. | Optional `entity_keys`, `relationship_keys`, `text`, `match_all_entities`, `source_types` (`TN`, `BT`), and `passage_types`. Example: `{"entity_keys":["<entity_key>"],"text":"almond"}` |
+| `get_source_text` | Retrieve a bounded chunk of a source in English or Hebrew. | Required `key`, `language` (`en` or `he`); optional `offset`, `max_characters` (default `5000`, maximum `10000`). Example: `{"key":"<source_key>","language":"en"}` |
+| `search_number` | Find occurrences of a whole number greater than 1 or a nonzero fraction other than 1. | Required `value`. Example: `{"value":"7"}` |
+| `list_units` | List number units, optionally filtered by part of a name. | Optional `name`. Example: `{"name":"days"}` |
+| `search_unit` | Find number occurrences for an English unit name. | Required `unit`, preferably from `list_units`. Example: `{"unit":"days"}` |
+| `places_visited` | Find recorded visits, births, or deaths for a person or place. | Required `key` and `entity_type` (`people` or `places`). Example: `{"key":"<entity_key>","entity_type":"people"}` |
+| `family_tree` | Get a family graph around a person, including relationship keys for source searches. | Required `key`; optional `depth` (`1` or `2`). Example: `{"key":"<person_key>","depth":1}` |
+| `lineage_candidates` | List people reachable from a person in an ancestor or descendant direction. | Required `start_key` and `direction` (`ancestors` or `descendants`). Example: `{"start_key":"<person_key>","direction":"ancestors"}` |
+| `lineage` | Find one shortest recorded parent-child line between two people. | Required `start_key`, `target_key`, and `direction` (`ancestors` or `descendants`). Example: `{"start_key":"<person_key>","target_key":"<person_key>","direction":"ancestors"}` |
+
+`get_source_text` uses character-based pagination instead of `limit`; its
+`offset` defaults to `0`. Entity and relationship keys should come from tool
+results rather than being guessed.
+
 ## Railway deployment
 
 The Docker entrypoint runs Streamlit and the MCP server as separate processes,
