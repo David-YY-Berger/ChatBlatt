@@ -2,14 +2,16 @@ import os
 import sys
 import unittest
 from pathlib import Path
-from unittest.mock import patch
+from unittest.mock import Mock, patch
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2]))
 from backend.monitoring import config
+from backend.monitoring.audit import AuditLog
 from backend.monitoring.mcp_sessions import group_sessions, identify_caller
 from backend.monitoring.models import ActionEvent, McpCallEvent
-from backend.monitoring.store import RedisCappedListStore
+from backend.monitoring.store import RedisCappedListStore, UpstashRestClient, RedisConnection
 from frontend.pages import system_monitor_view as view
+from system_common import SystemFunctions
 from system_common.DeploymentSetup import DeploymentSetup
 
 
@@ -71,9 +73,59 @@ class ConfigTests(unittest.TestCase):
 
     def test_setup_specific_url_wins_over_shared_url(self):
         env = {"REDIS_URL": "redis://shared", "REDIS_URL_STREAMLIT_TESTING": "redis://own"}
-        with patch.dict(os.environ, env):
+        with patch.dict(os.environ, env, clear=True), patch.object(config, "_secret", return_value=None):
             self.assertEqual(config.redis_url(DeploymentSetup.STREAMLIT_TESTING), "redis://own")
             self.assertEqual(config.redis_url(DeploymentSetup.STREAMLIT_PROD), "redis://shared")
+
+    def test_upstash_rest_credentials_are_loaded_with_setup_specific_pair_precedence(self):
+        env = {
+            "UPSTASH_REDIS_REST_URL": "https://shared.upstash.io/",
+            "UPSTASH_REDIS_REST_TOKEN": "shared-token",
+            "UPSTASH_REDIS_REST_URL_STREAMLIT_TESTING": "https://test.upstash.io/",
+            "UPSTASH_REDIS_REST_TOKEN_STREAMLIT_TESTING": "test-token",
+        }
+        with patch.dict(os.environ, env, clear=True), patch.object(config, "_secret", return_value=None):
+            testing = config.redis_config(DeploymentSetup.STREAMLIT_TESTING)
+            production = config.redis_config(DeploymentSetup.STREAMLIT_PROD)
+        self.assertEqual((testing.rest_url, testing.rest_token), ("https://test.upstash.io", "test-token"))
+        self.assertEqual((production.rest_url, production.rest_token), ("https://shared.upstash.io", "shared-token"))
+
+    def test_incomplete_upstash_credentials_fail_closed(self):
+        env = {"UPSTASH_REDIS_REST_URL": "https://shared.upstash.io"}
+        with patch.dict(os.environ, env, clear=True), patch.object(config, "_secret", return_value=None):
+            result = config.redis_config(DeploymentSetup.STREAMLIT_TESTING)
+        self.assertFalse(result.configured)
+        self.assertIn("UPSTASH_REDIS_REST_TOKEN", result.error)
+
+    def test_streamlit_secret_is_used_when_no_environment_value_exists(self):
+        with patch.dict(os.environ, {}, clear=True), \
+             patch.object(SystemFunctions, "load_dotenv", None), \
+             patch.object(SystemFunctions.st, "secrets", {"UPSTASH_REDIS_REST_TOKEN": "test-token"}):
+            self.assertEqual(SystemFunctions.get_secret("UPSTASH_REDIS_REST_TOKEN"), "test-token")
+
+
+class UpstashRestClientTests(unittest.TestCase):
+    def test_capped_write_uses_upstash_atomic_transaction(self):
+        client = UpstashRestClient("https://db.upstash.io", "secret-token")
+        response = Mock()
+        response.json.return_value = [{"result": 1}, {"result": "OK"}]
+        with patch("backend.monitoring.store.requests.post", return_value=response) as post:
+            store = RedisCappedListStore(client, "eitz:streamlit_testing:actions", 30)
+            store.push('{"event":"test"}')
+        self.assertEqual(post.call_args.args[0], "https://db.upstash.io/multi-exec")
+        self.assertEqual(post.call_args.kwargs["headers"], {"Authorization": "Bearer secret-token"})
+        self.assertEqual(post.call_args.kwargs["json"], [
+            ["LPUSH", "eitz:streamlit_testing:actions", '{"event":"test"}'],
+            ["LTRIM", "eitz:streamlit_testing:actions", 0, 29],
+        ])
+
+    def test_shared_credentials_do_not_allow_cross_setup_audit_keys(self):
+        connection = RedisConnection(config.RedisConfig(rest_url="https://db.upstash.io", rest_token="token"))
+        log = AuditLog(ActionEvent, connection, config.actions_key(DeploymentSetup.STREAMLIT_PROD), 30)
+        with patch.dict(os.environ, {"DEPLOYMENT_SETUP": "streamlit_testing"}, clear=True), \
+             patch.object(config, "_secret", return_value=None):
+            with self.assertRaisesRegex(RuntimeError, "outside the active deployment namespace"):
+                log._store()
 
 
 class McpSessionTests(unittest.TestCase):

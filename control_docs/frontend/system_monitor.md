@@ -49,7 +49,7 @@ backend/monitoring/
 
 ## Redis
 
-Redis (Upstash, `rediss://`) is used only for these two capped lists. Each write is
+Redis (Upstash REST API or Redis protocol URL) is used only for these two capped lists. Each write is
 `LPUSH` + `LTRIM` in one transaction, so the oldest rows are discarded automatically:
 
 | Key | Cap |
@@ -64,22 +64,30 @@ setups never mix even when they share one free Redis database.
 
 | Variable | Meaning |
 |---|---|
-| `REDIS_URL` | Shared Redis connection URL (`rediss://default:<password>@<host>:6379`) |
-| `REDIS_URL_STREAMLIT_PROD`, `REDIS_URL_STREAMLIT_TESTING`, `REDIS_URL_RAILWAY_PROD` | Optional: dedicated database for one setup; wins over `REDIS_URL` |
+| `UPSTASH_REDIS_REST_URL`, `UPSTASH_REDIS_REST_TOKEN` | Shared Upstash REST endpoint and write-capable token |
+| `UPSTASH_REDIS_REST_URL_<SETUP>`, `UPSTASH_REDIS_REST_TOKEN_<SETUP>` | Optional setup-specific REST credential pair; takes precedence over the shared pair |
+| `REDIS_URL` | Optional legacy Redis-protocol connection URL (`rediss://default:<password>@<host>:6379`) |
+| `REDIS_URL_<SETUP>` | Optional setup-specific legacy Redis URL; takes precedence over the shared URL |
 | `MCP_HEALTH_URL` | Optional override of the probed MCP health URL |
 
 Set them as Railway variables and Streamlit Cloud secrets (web app **and** the separate MCP
-app, because both write). Never commit them.
+app, because both write). Never commit them. For the shared Upstash database, configure
+`DEPLOYMENT_SETUP` correctly on each app. The monitor code restricts its audit reads and
+writes to that setup's `eitz:<setup>:` key namespace. This is **logical separation only**:
+any deployment holding the shared Upstash token can still access every key in the database.
+For a true security boundary, use separate databases and credentials (or provider-enforced
+per-key permissions).
 
-If no URL is configured, or Redis is down, **nothing fails**: writes are dropped silently
-(one warning is logged), and the monitor shows "Redis not configured/unreachable".
+If no credentials are configured, or Redis is down, **nothing fails**: writes are dropped
+silently (one warning is logged), and the monitor shows "Redis not configured/unreachable".
 
 ### Upstash setup (when you create the account)
 
-1. Create a free Redis database at Upstash (TLS on).
-2. Copy the `rediss://` URL.
-3. Add `REDIS_URL` to: Railway variables, the Streamlit prod app secrets, the Streamlit
-   testing app secrets, and the Streamlit prod/testing MCP app secrets.
+1. Create a Redis database at Upstash.
+2. Copy its HTTPS REST URL and write-capable token.
+3. Add `UPSTASH_REDIS_REST_URL` and `UPSTASH_REDIS_REST_TOKEN` to: Railway variables, the
+   Streamlit prod app secrets, the Streamlit testing app secrets, and the Streamlit
+   prod/testing MCP app secrets.
 4. Open `/system_monitor` on each deployment and check Redis shows "connected" and the
    key prefix of that setup.
 

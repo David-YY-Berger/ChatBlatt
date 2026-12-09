@@ -67,6 +67,8 @@ class AuditLog(Generic[T]):
         return self._cap
 
     def _store(self) -> CappedListStore | None:
+        if not self._key.startswith(f"{config.key_prefix()}:"):
+            raise RuntimeError("Monitoring key is outside the active deployment namespace.")
         client = self._connection.client()
         return RedisCappedListStore(client, self._key, self._cap) if client is not None else None
 
