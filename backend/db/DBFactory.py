@@ -3,13 +3,14 @@ from urllib.parse import parse_qsl, quote_plus, urlsplit, urlunsplit
 
 from backend.db.DBapiMongoDB import DBapiMongoDB
 from backend.db.DBWriteGuard import require_database_writes
+from system_common.DeploymentSetup import DeploymentSetup, parse_deployment_setup
 from system_common.SystemFunctions import get_secret
 
 
 _DEPLOYMENTS = {
-    "streamlit_prod": "prod",
-    "railway_prod": "prod",
-    "streamlit_testing": "test",
+    DeploymentSetup.STREAMLIT_PROD: "prod",
+    DeploymentSetup.RAILWAY_PROD: "prod",
+    DeploymentSetup.STREAMLIT_TESTING: "test",
 }
 _SETTINGS = {
     "prod": ("DB_URI", "DB_BT_USERNAME", "DB_BT_PASSWORD",
@@ -23,11 +24,7 @@ class DBFactory:
     @staticmethod
     def get_target() -> str:
         setup = get_secret("DEPLOYMENT_SETUP")
-        if not isinstance(setup, str) or setup.strip() not in _DEPLOYMENTS:
-            raise ValueError(
-                "DEPLOYMENT_SETUP must be streamlit_prod, streamlit_testing, or railway_prod."
-            )
-        return _DEPLOYMENTS[setup.strip()]
+        return _DEPLOYMENTS[parse_deployment_setup(setup)]
 
     @staticmethod
     def get_mongo_uri(target: str, *, write: bool = False) -> str:

@@ -17,17 +17,26 @@ from backend.app.SourceSearchQuery import SourceSearchQuery
 
 
 class MetricsTests(unittest.TestCase):
-    def test_testing_environment_uses_browser_hostname(self):
-        for url, expected in (
-            ("https://eitz-habina-testing.streamlit.app/source_search", True),
-            ("https://eitz-habina-testing.streamlit.app.example.com/", False),
-            ("https://eitz-habina-prod.up.railway.app/", False),
-            (None, False),
+    def test_testing_environment_follows_deployment_setup(self):
+        for setup, expected in (
+            ("streamlit_testing", True),
+            ("streamlit_prod", False),
+            ("railway_prod", False),
         ):
-            with self.subTest(url=url), \
-                 patch.object(type(metrics.st.context), "url", new_callable=PropertyMock, return_value=url):
+            with self.subTest(setup=setup), patch.dict("os.environ", {"DEPLOYMENT_SETUP": setup}):
                 self.assertEqual(metrics.is_testing_environment(), expected)
 
+    def test_testing_environment_records_nothing(self):
+        app = AppTest.from_string("""
+import streamlit as st
+import metrics
+metrics.record("app_search", "en", search_type="source")
+st.write(metrics.has_pending_events())
+""")
+        for setup, expected in (("streamlit_testing", "`False`"), ("streamlit_prod", "`True`")):
+            with self.subTest(setup=setup), patch.dict("os.environ", {"DEPLOYMENT_SETUP": setup}):
+                app.run()
+                self.assertEqual(app.markdown[0].value, expected)
     def test_admin_setting_is_preserved_and_invalid_value_fails_closed(self):
         app = AppTest.from_string("""
 import streamlit as st

@@ -184,7 +184,7 @@ button click, not proof the file was saved.
 ## 5. Changing the site URL
 
 1. Update the web stream's website URL in GA4 if appropriate.
-2. Update the deployment's `EITZ_HABINA_BASE_URL` environment variable to the
+2. Update the URL for the deployment's `DEPLOYMENT_SETUP` in `system_common/DeploymentSetup.py` to the
    new origin, including scheme and any port, and redeploy/restart. Its default
    lives in `system_common/UrlPaths.py`. Set the Railway production deployment
    to `https://eitz-habina-prod.up.railway.app/`. The tracker only sends on that

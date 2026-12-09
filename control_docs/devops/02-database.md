@@ -46,7 +46,7 @@ the workloads or their shared capacity.
    and reader credentials from the table below, and `EITZ_DB_READ_ONLY="true"`.
    Railway uses `railway_prod` and production reader settings. Do not put writer or
    production credentials on the testing website. Preserve other existing app secrets.
-   Use each deployment's own `EITZ_HABINA_BASE_URL`. See [Streamlit secrets](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/secrets-management).
+   The site and MCP URLs are derived from `DEPLOYMENT_SETUP`. See [Streamlit secrets](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app/secrets-management).
 6. On the operator machine, securely set the relevant variables for both clusters
    before a copy; set `DEPLOYMENT_SETUP` for ordinary scripts. Confirm each URI and
    username belong to the intended project. Restart processes after changing targets,
@@ -72,7 +72,7 @@ users are created only when needed and are not permanent extra variables.
 cluster's. The Atlas UI login manages projects; it is not entered in these variables.
 Gemini API keys are separate Google credentials and do not create MongoDB users.
 The remaining variables (`DEPLOYMENT_SETUP`, `EITZ_DB_READ_ONLY`,
-`EITZ_HABINA_BASE_URL`, `PRINT_DEBUG_LOGS_FE`) are configuration, not Atlas accounts.
+`PRINT_DEBUG_LOGS_FE`) are configuration, not Atlas accounts.
 
 ### Create each regular database user
 
@@ -122,7 +122,6 @@ DB_URI = "mongodb+srv://<production-cluster-host>/?retryWrites=true&w=majority"
 DB_READ_ONLY_USERNAME = "<production-reader>"
 DB_READ_ONLY_PASSWORD = "<production-reader-password>"
 EITZ_DB_READ_ONLY = "true"
-EITZ_HABINA_BASE_URL = "<production-site-url>"
 ```
 
 The **testing** Streamlit Secrets box instead needs:
@@ -133,7 +132,6 @@ TEST_DB_URI = "mongodb+srv://<testing-cluster-host>/?retryWrites=true&w=majority
 TEST_DB_READ_ONLY_USERNAME = "<testing-reader>"
 TEST_DB_READ_ONLY_PASSWORD = "<testing-reader-password>"
 EITZ_DB_READ_ONLY = "true"
-EITZ_HABINA_BASE_URL = "<testing-site-url>"
 ```
 
 Replace placeholders privately and retain any other existing settings the site uses.

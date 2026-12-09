@@ -32,10 +32,27 @@ configuration have been verified. Its banner and analytics opt-out are useful, n
 safety boundaries. Local staging remains a $0 fallback, but cannot validate the
 hosted provider's network, secrets or runtime.
 
+## Deployment setups
+
+The `DEPLOYMENT_SETUP` system variable selects the database target, public URLs and
+analytics behavior. The options are the `DeploymentSetup` enum in
+`system_common/DeploymentSetup.py`, which also holds the URL tables.
+
+| `DEPLOYMENT_SETUP` | Deployment URL | MCP URL | Analytics |
+|---|---|---|---|
+| `streamlit_prod` | https://eitz-habina.streamlit.app/ | https://eitz-habina-mcp.streamlit.app/ | On (unless `admin=true`) |
+| `streamlit_testing` | https://eitz-habina-testing.streamlit.app/ | https://eitz-habina-mcp-testing.streamlit.app/ | Always off (site and MCP) |
+| `railway_prod` | https://eitz-habina-prod.up.railway.app/ | https://eitz-habina-prod.up.railway.app/mcp | On (unless `admin=true`) |
+
+The MCP setup page shows only the current setup's MCP URL, even in admin mode. An
+invalid or missing value fails rather than defaulting to production, except that
+`BASE_URL` falls back to the Railway URL for tooling that runs without a deployment.
+`EITZ_HABINA_BASE_URL` is no longer read.
+
 ## Tasks and choices
 
 1. Inventory, without printing secret values: deployment URLs, branch/commit, hosting
-   settings, secret **names**, DB targets and roles, `EITZ_HABINA_BASE_URL`, external
+   settings, secret **names**, DB targets and roles, `DEPLOYMENT_SETUP` and its derived URLs, external
    links, and rollback owner. Record which settings are unknown and verify them.
 2. Learn the full CI/CD promotion path: feature branch → reviewed checks → testing
    deployment → production release of the same commit. Agree on branches and which
@@ -46,7 +63,7 @@ hosted provider's network, secrets or runtime.
 3. Configure and verify the required, validated `DEPLOYMENT_SETUP` and target-specific
    connection settings on each deployment. Missing or unknown settings fail rather than
    selecting production. Part 2 covers the singleton, authentication and write guards.
-4. Configure the correct base URL for each deployment; verify shareable links,
+4. Confirm `DEPLOYMENT_SETUP` yields the correct base and MCP URLs; verify shareable links,
    browser analytics and testing-site suppression. A URL flag is not an auth system.
 5. Document a release: record the tested commit, validate staging, promote, verify
    the production commit and key user journeys, and document who can approve a

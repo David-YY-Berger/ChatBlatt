@@ -11,8 +11,9 @@ naturally be ``/entity_search/people`` is the flat path ``/entity_search_people`
 
 from __future__ import annotations
 
-import os
 from urllib.parse import urlencode
+
+from system_common.DeploymentSetup import DEPLOYMENT_URLS, DeploymentSetup, get_deployment_url
 
 from system_common.Constants import (
     PAGE_ABOUT, PAGE_ENTITY_SEARCH, PAGE_FAMILY_TREE, PAGE_HOME, PAGE_MCP, PAGE_NATIONS,
@@ -20,9 +21,11 @@ from system_common.Constants import (
     PAGE_STUDIED_FROM, PAGE_PLACES_VISITED, PAGE_DESCENDANTS, PAGE_SYMBOLS, PAGE_TREES, PAGE_TRIBES,
 )
 
-BASE_URL = os.environ.get(
-    "EITZ_HABINA_BASE_URL", "https://eitz-habina-prod.up.railway.app/"
-)
+try:
+    BASE_URL = get_deployment_url()
+except ValueError:
+    # Tools that import paths without a deployment (e.g. pipeline scripts) get the Railway URL.
+    BASE_URL = DEPLOYMENT_URLS[DeploymentSetup.RAILWAY_PROD]
 PARAM_ADMIN = "admin"
 PARAM_NAVIGATION_ORIGIN = "via"
 PARAM_LANG = "lang"                   # "en" | "he"; carried on every URL

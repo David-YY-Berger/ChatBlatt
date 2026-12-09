@@ -1,9 +1,12 @@
 # Eitz Habina MCP
 
-The public Streamable HTTP endpoint is `/mcp` on the same origin as the
-Streamlit site. Connect an MCP-capable client to
-`https://eitz-habina-prod.up.railway.app/mcp`. No MCP authentication is
-required. Support for remote MCP and its setup varies by chat provider.
+The MCP URL is chosen by the `DEPLOYMENT_SETUP` system variable (see
+[Deployment setups](../devops/01-environments.md#deployment-setups)):
+`streamlit_prod` -> `https://eitz-habina-mcp.streamlit.app/`,
+`streamlit_testing` -> `https://eitz-habina-mcp-testing.streamlit.app/`,
+`railway_prod` -> `https://eitz-habina-prod.up.railway.app/mcp`. The MCP setup
+page shows only the URL of the current setup, even in admin mode. No MCP
+authentication is required. Support for remote MCP and its setup varies by chat provider.
 
 ## GA4 MCP metrics
 
@@ -24,18 +27,12 @@ client URL. `GA4_MEASUREMENT_ID` is optional and defaults to the existing
 `G-9ZHLKD65GM` web stream. MCP clients do not need the secret or any additional
 setup.
 
-To exclude MCP tool calls from analytics, add `?admin=true` to the server URL:
-`https://eitz-habina-prod.up.railway.app/mcp?admin=true`. This is an analytics
+MCP tool calls are never sent to analytics on `streamlit_testing`. Elsewhere, add
+`?admin=true` to the server URL to opt out (for example
+`https://eitz-habina-prod.up.railway.app/mcp?admin=true`). This is an analytics
 opt-out, not authentication or access control. `admin=false` explicitly enables
 collection for that MCP connection; invalid or repeated conflicting values
-fail closed as opted out. In admin mode or on the Streamlit testing site, the
-MCP setup page also offers
-`https://eitz-habina-prod.up.railway.app/mcp?admin=true&source=streamlit-testing`.
-This distinct testing URL uses the same server and excludes its tool calls from
-analytics; it does not point to a separate database or deployment. The regular
-URL remains available and does not inherit the website's analytics opt-out.
-After configuring the secret, make one tool call with each URL and confirm that
-only the regular URL produces `mcp_tool_call` events in GA4 Realtime.
+fail closed as opted out. The MCP setup page does not advertise a separate admin URL.
 
 The server exposes read-only tools for entity discovery and details, source
 search and text, numbers and units, places visited, family graphs, and

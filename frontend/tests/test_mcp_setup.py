@@ -12,14 +12,12 @@ class McpSetupTests(unittest.TestCase):
     def test_page_only_shows_the_standard_server_url(self):
         streamlit = MagicMock()
         with patch.object(mcp_setup, "st", streamlit), \
-             patch.object(mcp_setup.metrics, "admin_params", return_value={}), \
-             patch.object(mcp_setup.metrics, "is_testing_environment", return_value=False), \
-             patch.dict("os.environ", {"MCP_ENABLED": "true"}):
+             patch.dict("os.environ", {"MCP_ENABLED": "true", "DEPLOYMENT_SETUP": "railway_prod"}):
             mcp_setup.render("en")
 
         self.assertEqual(
             streamlit.code.call_args_list,
-            [call(mcp_setup.MCP_URL, language=None)],
+            [call("https://eitz-habina-prod.up.railway.app/mcp", language=None)],
         )
         rendered_text = " ".join(
             str(call.args[0])
@@ -93,9 +91,7 @@ class McpSetupTests(unittest.TestCase):
     def test_hebrew_content_is_rtl_and_server_url_remains_ltr(self):
         streamlit = MagicMock()
         with patch.object(mcp_setup, "st", streamlit), \
-             patch.object(mcp_setup.metrics, "admin_params", return_value={}), \
-             patch.object(mcp_setup.metrics, "is_testing_environment", return_value=False), \
-             patch.dict("os.environ", {"MCP_ENABLED": "true"}):
+             patch.dict("os.environ", {"MCP_ENABLED": "true", "DEPLOYMENT_SETUP": "railway_prod"}):
             mcp_setup.render("he")
 
         style = streamlit.markdown.call_args_list[0].args[0]
@@ -107,7 +103,7 @@ class McpSetupTests(unittest.TestCase):
             [call.kwargs["key"] for call in streamlit.container.call_args_list],
             ["mcp_page"] + [f"mcp_example_answer_{example}" for example in mcp_setup.SEFARIA_EXAMPLE_SOURCES],
         )
-        self.assertEqual(streamlit.code.call_args.args[0], mcp_setup.MCP_URL)
+        self.assertEqual(streamlit.code.call_args.args[0], "https://eitz-habina-prod.up.railway.app/mcp")
         rendered_text = " ".join(
             str(call.args[0])
             for name in ("markdown", "subheader", "caption")
@@ -127,21 +123,16 @@ class McpSetupTests(unittest.TestCase):
             all(call.args[0].startswith("@Eitz Habina") for call in streamlit.expander.call_args_list)
         )
 
-    def test_testing_url_is_available_only_in_admin_or_testing_mode(self):
-        for admin, testing in ((False, False), (True, False), (False, True), (True, True)):
+    def test_page_shows_only_the_url_of_the_deployment_setup(self):
+        from system_common.DeploymentSetup import MCP_URLS
+        for setup, url in MCP_URLS.items():
             for lang in ("en", "he"):
-                with self.subTest(admin=admin, testing=testing, lang=lang):
+                with self.subTest(setup=setup.value, lang=lang):
                     streamlit = MagicMock()
-                    params = {"admin": "true"} if admin else {"admin": "false"}
                     with patch.object(mcp_setup, "st", streamlit), \
-                         patch.object(mcp_setup.metrics, "admin_params", return_value=params), \
-                         patch.object(mcp_setup.metrics, "is_testing_environment", return_value=testing), \
-                         patch.dict("os.environ", {"MCP_ENABLED": "true"}):
+                         patch.dict("os.environ", {"MCP_ENABLED": "true", "DEPLOYMENT_SETUP": setup.value}):
                         mcp_setup.render(lang)
-                    expected = [call(mcp_setup.MCP_URL, language=None)]
-                    if admin or testing:
-                        expected.append(call(mcp_setup.MCP_TESTING_URL, language=None))
-                    self.assertEqual(streamlit.code.call_args_list, expected)
+                    self.assertEqual(streamlit.code.call_args_list, [call(url, language=None)])
 
 
 if __name__ == "__main__":

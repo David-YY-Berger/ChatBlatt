@@ -13,7 +13,7 @@ from contextvars import ContextVar
 from dataclasses import asdict
 from difflib import SequenceMatcher
 from typing import Annotated, Literal
-from urllib.parse import parse_qs
+from urllib.parse import parse_qs, urlsplit
 
 import requests
 from bs4 import BeautifulSoup
@@ -40,9 +40,16 @@ from backend.models_db.SourceClasses.SourceClass import SourceClass
 from backend_pipeline.data_pipeline.populator_scripts.merge_scripts.merge_candidates import (
     spelling_signature, split_title_prefix,
 )
+from system_common.DeploymentSetup import (
+    MCP_URLS, DeploymentSetup, get_deployment_setup, is_testing_setup,
+)
 from system_common.UrlPaths import page_url
 
 log = logging.getLogger(__name__)
+try:
+    _MCP_HOST = urlsplit(MCP_URLS[get_deployment_setup()]).hostname
+except ValueError:
+    _MCP_HOST = urlsplit(MCP_URLS[DeploymentSetup.RAILWAY_PROD]).hostname
 _similarity_lock = threading.Lock()
 EntityTab = Literal["people", "places", "nations", "tribes", "numbers", "animals", "foods", "plants"]
 PageSize = Annotated[int, Field(ge=1, le=50)]
@@ -132,6 +139,8 @@ def _enqueue_mcp_metric(tool_name: str, outcome: str, duration_ms: int) -> None:
 
 
 def _record_mcp_metric(tool_name: str, outcome: str, duration_ms: int) -> None:
+    if is_testing_setup():
+        return
     if _MCP_METRICS_ADMIN_OPT_OUT.get() is False:
         _enqueue_mcp_metric(tool_name, outcome, duration_ms)
 
@@ -182,9 +191,8 @@ mcp = _MetricsFastMCP(
     json_response=True,
     transport_security=TransportSecuritySettings(
         enable_dns_rebinding_protection=True,
-        allowed_hosts=["eitz-habina-prod.up.railway.app", "eitz-habina-prod.up.railway.app:*",
-                       "localhost:*", "127.0.0.1:*"],
-        allowed_origins=["https://eitz-habina-prod.up.railway.app"],
+        allowed_hosts=[_MCP_HOST, f"{_MCP_HOST}:*", "localhost:*", "127.0.0.1:*"],
+        allowed_origins=[f"https://{_MCP_HOST}"],
     ),
 )
 

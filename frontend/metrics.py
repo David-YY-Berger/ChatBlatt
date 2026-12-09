@@ -5,18 +5,17 @@ from __future__ import annotations
 
 import os
 from pathlib import Path
-from urllib.parse import urlsplit
 from uuid import uuid4
 
 import streamlit as st
 import streamlit.components.v1 as components
 
+from system_common.DeploymentSetup import is_testing_setup
 from system_common.UrlPaths import BASE_URL, PARAM_ADMIN, PARAM_LANG, PARAM_NAVIGATION_ORIGIN, URL_PATHS
 
 MEASUREMENT_ID = os.environ.get("GA4_MEASUREMENT_ID", "G-9ZHLKD65GM")
 _ADMIN_STATE = "_metrics_admin"
 _EVENTS = "_metrics_events"
-_TESTING_HOST = "eitz-habina-testing.streamlit.app"
 _ORIGIN_HINTS = {"entity_relationship_sources", "descendants_entity_search", "descendants_source_search"}
 _component = components.declare_component(
     "eitz_metrics", path=str(Path(__file__).parent / "components" / "metrics_client")
@@ -50,8 +49,7 @@ def admin_params() -> dict[str, str]:
 
 
 def is_testing_environment() -> bool:
-    url = st.context.url
-    return bool(url and urlsplit(url).hostname == _TESTING_HOST)
+    return is_testing_setup()
 
 
 def shared_params() -> dict[str, str]:
@@ -68,7 +66,7 @@ def shared_params() -> dict[str, str]:
 
 
 def record(name: str, lang: str, **params: str | int) -> None:
-    if admin_params().get(PARAM_ADMIN) == "true":
+    if is_testing_environment() or admin_params().get(PARAM_ADMIN) == "true":
         return
     events = st.session_state.setdefault(_EVENTS, [])
     events.append({"id": uuid4().hex, "name": name, "app_language": lang, **params})
@@ -84,6 +82,9 @@ def has_pending_events() -> bool:
 
 
 def render(lang: str) -> None:
+    if is_testing_environment():
+        st.session_state.pop(_EVENTS, None)
+        return
     events = st.session_state.pop(_EVENTS, [])
     origin = st.query_params.get(PARAM_NAVIGATION_ORIGIN)
     _component(
