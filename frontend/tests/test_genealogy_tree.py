@@ -11,6 +11,7 @@ sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "frontend"))
 
 from backend.app.logic.genealogy_tree_logic import GenealogyTreeLogic
+from backend.app.logic.studied_from_tree_logic import StudiedFromTreeLogic
 from backend.models_db.Enums import RelType
 from backend.models_db.Rel import Rel
 from pages.genealogy_tree import _collapsible_siblings, _compute_layout
@@ -153,6 +154,60 @@ render("en")
             self.assertEqual(len(render_graph.call_args.args[0].nodes), len(graph.nodes))
             self.assertEqual(len(graph.nodes), len(self.make_graph(depth=2).nodes))
             self.assertFalse(app.exception)
+
+
+class StudiedFromTreeTests(unittest.TestCase):
+    def setUp(self):
+        self.db = FamilyDB(
+            ["center", "teacher", "teacher2", "student", "student2", "rival", "rival_teacher"],
+            [
+                (RelType.studiedFrom, "center", "teacher"),
+                (RelType.studiedFrom, "teacher", "teacher2"),
+                (RelType.studiedFrom, "student", "center"),
+                (RelType.studiedFrom, "student2", "student"),
+                (RelType.studiedFrom, "rival", "rival_teacher"),
+                (RelType.studiedFrom, "center", "missing"),
+                (RelType.disagreedWith, "center", "rival"),
+                (RelType.disagreedWith, "rival", "center"),
+            ],
+        )
+
+        def find_rels(keys, types, as_term1=True, as_term2=True):
+            return [
+                rel for rel in self.db.relationships
+                if rel.rel_type.value in types and
+                ((as_term1 and rel.term1 in keys) or (as_term2 and rel.term2 in keys))
+            ]
+
+        self.db.get_rels_by_type_for_entities = find_rels
+
+    def test_graph_expands_teachers_and_students_but_not_disagreements(self):
+        logic = StudiedFromTreeLogic(self.db)
+        shallow = logic.build_graph("center", 1)
+        deep = logic.build_graph("center", 2)
+        self.assertEqual({node.key for node in shallow.nodes}, {"center", "teacher", "student", "rival"})
+        self.assertEqual({node.key for node in deep.nodes},
+                         {"center", "teacher", "teacher2", "student", "student2", "rival"})
+        edges = [(edge.from_key, edge.to_key, edge.rel_type) for edge in deep.edges]
+        self.assertIn(("center", "teacher", "studiedFrom"), edges)
+        self.assertIn(("student2", "student", "studiedFrom"), edges)
+        self.assertEqual(sum(kind == "disagreedWith" for _, _, kind in edges), 1)
+        self.assertFalse(logic.build_graph("missing").nodes)
+
+    def test_page_changes_depth_and_reuses_cached_graph(self):
+        app = AppTest.from_string('from pages.studied_from_tree import render\nrender("en")')
+        with patch("components.person_selector.render_person_selector", return_value="center"), \
+             patch("pages.studied_from_tree._show_data_warning"), \
+             patch("backend.db.DBFactory.DBFactory.get_prod_db_mongo", return_value=self.db), \
+             patch("pages.studied_from_tree.render_pyvis_graph") as render_graph:
+            app.run()
+            self.assertFalse(app.exception)
+            self.assertEqual(len(render_graph.call_args.args[0].nodes), 4)
+            app.radio[0].set_value(app.radio[0].options[1]).run()
+            self.assertFalse(app.exception)
+            self.assertEqual(len(render_graph.call_args.args[0].nodes), 6)
+            self.assertIn("_studied_from_graph_center_1", app.session_state)
+            self.assertIn("_studied_from_graph_center_2", app.session_state)
 
 
 if __name__ == "__main__":

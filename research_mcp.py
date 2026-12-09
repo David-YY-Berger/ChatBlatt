@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import functools
+import inspect
 import logging
 import os
 import queue
@@ -13,7 +14,7 @@ from contextvars import ContextVar
 from dataclasses import asdict
 from difflib import SequenceMatcher
 from typing import Annotated, Literal
-from urllib.parse import parse_qs
+from urllib.parse import parse_qs, urlsplit
 
 import requests
 from bs4 import BeautifulSoup
@@ -40,9 +41,20 @@ from backend.models_db.SourceClasses.SourceClass import SourceClass
 from backend_pipeline.data_pipeline.populator_scripts.merge_scripts.merge_candidates import (
     spelling_signature, split_title_prefix,
 )
+from backend.monitoring import system_stats
+from backend.monitoring.audit import get_mcp_call_log
+from backend.monitoring.mcp_sessions import CURRENT_CALLER, identify_caller
+from backend.monitoring.models import McpCallEvent, clip_params
+from system_common.DeploymentSetup import (
+    MCP_URLS, DeploymentSetup, get_deployment_setup, is_testing_setup,
+)
 from system_common.UrlPaths import page_url
 
 log = logging.getLogger(__name__)
+try:
+    _MCP_HOST = urlsplit(MCP_URLS[get_deployment_setup()]).hostname
+except ValueError:
+    _MCP_HOST = urlsplit(MCP_URLS[DeploymentSetup.RAILWAY_PROD]).hostname
 _similarity_lock = threading.Lock()
 EntityTab = Literal["people", "places", "nations", "tribes", "numbers", "animals", "foods", "plants"]
 PageSize = Annotated[int, Field(ge=1, le=50)]
@@ -132,6 +144,8 @@ def _enqueue_mcp_metric(tool_name: str, outcome: str, duration_ms: int) -> None:
 
 
 def _record_mcp_metric(tool_name: str, outcome: str, duration_ms: int) -> None:
+    if is_testing_setup():
+        return
     if _MCP_METRICS_ADMIN_OPT_OUT.get() is False:
         _enqueue_mcp_metric(tool_name, outcome, duration_ms)
 
@@ -149,10 +163,14 @@ class _AdminMetricsMiddleware:
             keep_blank_values=True,
         ).get("admin", [])
         opted_out = any(value.lower() != "false" for value in values)
+        headers = {k.decode("latin-1").lower(): v.decode("latin-1") for k, v in scope["headers"]}
+        peer = (scope.get("client") or ("",))[0]
         token = _MCP_METRICS_ADMIN_OPT_OUT.set(opted_out)
+        caller_token = CURRENT_CALLER.set(identify_caller(headers, peer))
         try:
             await self.app(scope, receive, send)
         finally:
+            CURRENT_CALLER.reset(caller_token)
             _MCP_METRICS_ADMIN_OPT_OUT.reset(token)
 
 
@@ -182,11 +200,45 @@ mcp = _MetricsFastMCP(
     json_response=True,
     transport_security=TransportSecuritySettings(
         enable_dns_rebinding_protection=True,
-        allowed_hosts=["eitz-habina-prod.up.railway.app", "eitz-habina-prod.up.railway.app:*",
-                       "localhost:*", "127.0.0.1:*"],
-        allowed_origins=["https://eitz-habina-prod.up.railway.app"],
+        allowed_hosts=[_MCP_HOST, f"{_MCP_HOST}:*", "localhost:*", "127.0.0.1:*"],
+        allowed_origins=[f"https://{_MCP_HOST}"],
     ),
 )
+
+
+_STARTED_AT = time.time()
+_TOOL_NAMES: list[str] = []
+_CALLS_SINCE_START = 0
+
+
+@mcp.custom_route("/health", methods=["GET"])
+async def health(_request):
+    """Unauthenticated, read-only health report consumed by the web app's /system_monitor page."""
+    from starlette.responses import JSONResponse
+
+    snapshot = system_stats.collect("mcp", extra={
+        "tools": len(_TOOL_NAMES),
+        "calls_since_start": _CALLS_SINCE_START,
+        "started_at": _STARTED_AT,
+    })
+    return JSONResponse({"status": "ok", **snapshot.to_dict()}, headers={"Cache-Control": "no-store"})
+
+
+def _record_mcp_call(func, args, kwargs, outcome: str, duration_ms: int) -> None:
+    global _CALLS_SINCE_START
+    _CALLS_SINCE_START += 1
+    try:
+        arguments = inspect.signature(func).bind_partial(*args, **kwargs).arguments
+        caller = CURRENT_CALLER.get()
+        get_mcp_call_log().record(McpCallEvent(
+            tool=func.__name__, outcome=outcome, duration_ms=duration_ms,
+            session=caller.session, session_source=caller.session_source,
+            client=caller.client, user_agent=caller.user_agent, request_id=caller.request_id,
+            admin=_MCP_METRICS_ADMIN_OPT_OUT.get() is not False,
+            args=clip_params(arguments),
+        ))
+    except Exception as exc:
+        log.warning("MCP audit logging failed (%s).", type(exc).__name__)
 
 
 class InputError(ValueError):
@@ -195,6 +247,8 @@ class InputError(ValueError):
 
 def safe_tool(func):
     """Keep backend exception messages, which may contain secrets, out of MCP responses."""
+    _TOOL_NAMES.append(func.__name__)
+
     @functools.wraps(func)
     def wrapped(*args, **kwargs):
         started = time.monotonic()
@@ -211,6 +265,7 @@ def safe_tool(func):
         finally:
             duration_ms = max(0, round((time.monotonic() - started) * 1000))
             _record_mcp_metric(func.__name__, outcome, duration_ms)
+            _record_mcp_call(func, args, kwargs, outcome, duration_ms)
     return wrapped
 
 

@@ -53,6 +53,7 @@ govern how these docs get used and maintained.
 | [`frontend/overview.md`](frontend/overview.md) | Shared UI, desktop/mobile menus, page entry points, translations and RTL |
 | [`frontend/urls.md`](frontend/urls.md) | Page routes, query parameters, navigation and shareable searches |
 | [`frontend/metrics.md`](frontend/metrics.md) | Browser and MCP analytics, opt-out and privacy |
+| [`frontend/system_monitor.md`](frontend/system_monitor.md) | Public `/system_monitor` dashboard, Redis audit of UI actions and MCP calls |
 | [`search/faiss_bm25.md`](search/faiss_bm25.md) | Semantic (FAISS) + lexical (BM25) search indexes |
 | [`search/source_search.md`](search/source_search.md) | Source-search query flow: source-type / passage-type / entity filters, re-ranking |
 | [`app/controllers.md`](app/controllers.md) | Backend controllers that serve the frontend |

@@ -230,14 +230,14 @@ class SourceSearchFormTests(unittest.TestCase):
         state = SimpleNamespace(session_state={"free_text_query": " prayer "})
         with patch.object(source_search_logic, "st", state), \
              patch.object(source_search_logic, "get_selected_passage_types", return_value=[PassageType.LAW]), \
-             patch.object(source_search_logic, "get_selected_book_names", return_value=["Genesis"]), \
+             patch.object(source_search_logic, "get_selected_source_types", return_value=[SourceType.TN]), \
              patch.object(source_search_logic, "get_selected_entity_ids", return_value=["e"]), \
              patch.object(source_search_logic, "get_relationship_search", return_value={"rel_ids": ["r"]}):
             query = source_search_logic.collect_search_query()
         self.assertEqual(query.free_text_similarity, "prayer")
         self.assertEqual(query.max_sources, 50)
         self.assertEqual(query.passage_types, [PassageType.LAW])
-        self.assertEqual(query.book_names, ["Genesis"])
+        self.assertEqual(query.src_types, [SourceType.TN])
         self.assertEqual(query.entity_ids, ["e"])
         self.assertEqual(query.rel_ids, ["r"])
 
@@ -245,7 +245,7 @@ class SourceSearchFormTests(unittest.TestCase):
         params = {
             source_search_logic.PARAM_SOURCE_TEXT: "prayer",
             source_search_logic.PARAM_SOURCE_PASSAGE_TYPES: "LAW",
-            source_search_logic.PARAM_SOURCE_BOOKS: "Genesis",
+            source_search_logic.PARAM_SOURCE_TYPES: "TN",
             source_search_logic.PARAM_SOURCE_ENTITIES: "e",
             source_search_logic.PARAM_SOURCE_RELS: "r",
             source_search_logic.PARAM_SOURCE_REL_LABEL: "relationship",
@@ -257,7 +257,7 @@ class SourceSearchFormTests(unittest.TestCase):
             self.assertTrue(source_search_logic.apply_url_params())
             self.assertFalse(source_search_logic.apply_url_params())
         self.assertEqual(state.session_state["free_text_query"], "prayer")
-        filters.assert_called_once_with(["LAW"], ["Genesis"])
+        filters.assert_called_once_with(["LAW"], ["TN"])
         entities.assert_called_once_with(["e"])
         self.assertEqual(state.session_state[source_search_logic.REL_SEARCH_KEY],
                          {"rel_ids": ["r"], "label": "relationship"})

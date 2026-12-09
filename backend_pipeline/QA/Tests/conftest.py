@@ -1,6 +1,6 @@
 # bs"d
 """
-Shared test fixtures: a fake DBapiMongoDB that uses mongomock collections
+Shared test fixtures: a fake DBapiMongoDB backed by lightweight in-memory collections
 so we never touch real data.
 """
 from unittest.mock import MagicMock

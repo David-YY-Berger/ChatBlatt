@@ -7,7 +7,7 @@ Three pieces, all merging **by entity key** through one shared `EntityMerger`:
 
 ## CSV merger: `DBPopulateMergeEntities`
 
-Script: `populator_scripts/DBPopulateMergeEntities.py`, entry `test_merge_entities`. Pipeline step 5.
+Script: `populator_scripts/DBPopulateMergeEntities.py`, entry `merge_entities`. Pipeline step 5.
 Input (`Paths.MERGE_CSV_DIR`): `populator_scripts/entitys_to_merge/<entityType lowercased>_to_merge.csv` (`person_to_merge.csv`,
 `place_to_merge.csv`; missing file = nothing to do, unknown filename = warning + skipped).
 
@@ -43,8 +43,8 @@ No name-matching beyond `display_en_name` (`all_en_names` is not searched).
 |---|---|
 | `EntityMerger.py` | Key-based merge engine (fold fields, re-point rels / SourceMetadata, delete dup); `choose_target` = entity already named like the final name, else most rels |
 | `merge_candidates.py` | DB-free logic: prefix stripping, spelling normalization, grouping, confidence scoring, rendering, `parse_review_file`, `parse_confidence_file`, `carry_over_decisions`, `select_groups_to_merge` |
-| `DBIdentifyPersonMergeCandidates.py` | Read-only; `test_identify_prefix_matches`, `test_identify_same_name_matches`, `test_identify_close_spelling_matches` |
-| `DBApplyMergeDecisions.py` | `test_apply_merge_decisions` - applies ticked decisions |
+| `DBIdentifyPersonMergeCandidates.py` | Read-only; `identify_prefix_matches`, `identify_same_name_matches`, `identify_close_spelling_matches` |
+| `DBApplyMergeDecisions.py` | `apply_merge_decisions` - applies ticked decisions |
 | `test_merge_candidates.py` | DB-free unit tests (run with the repo `venv`) |
 
 Review files are grouped by match family under `Paths.MERGE_REVIEW_DIR`
@@ -104,7 +104,7 @@ pre-populated person are still skipped unless explicitly ticked). Per group all 
 label as final name; close-spelling groups use the alphabetically first existing display name instead of their
 signature. Safe to re-run.
 
-Use `test_apply_same_name_merge_decisions` or `test_apply_close_spelling_merge_decisions` to apply
+Use `apply_same_name_merge_decisions` or `apply_close_spelling_merge_decisions` to apply
 only that family's decisions. See [merge_workflow.md](merge_workflow.md) for commands.
 When a selected group has multiple direct fathers or multiple direct mothers, a real apply prompts
 for one of each conflicting type, or cancellation. The options show each parent entity's period,

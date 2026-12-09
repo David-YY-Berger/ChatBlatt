@@ -20,10 +20,17 @@ contents help reproduce a deployment.
 The existing root `Dockerfile` builds a Python virtual environment and runs
 `deploy/start.sh`: nginx, Streamlit, and optionally MCP. It is designed for the
 Railway-style combined deployment; `MCP_ENABLED=false` still starts nginx. Streamlit
-Community Cloud uses `streamlit_app.py` directly and does not build this Dockerfile.
+Community Cloud uses `streamlit_app.py` for the main website and
+`mcp_cloud/app.py` for each separate MCP app; it does not build this Dockerfile.
 The deployment requirements include `sentence-transformers`, FAISS and other
 substantial dependencies, so build size, model downloads, memory and cold starts
 must be measured, not assumed small.
+
+The nginx `/mcp` location forwards `X-Forwarded-For` so MCP calls can be grouped per caller
+(`deploy/nginx.conf.template`). `/mcp` is still the only path routed to MCP, so the MCP
+`/health` endpoint is reached by the web app internally at `127.0.0.1:8502/health`, not through
+nginx. Add `REDIS_URL` to the container's environment to enable the
+[system monitor](../frontend/system_monitor.md) audit; without it the app still runs.
 
 ## Labs
 
@@ -85,7 +92,7 @@ Babylonian Talmud are currently populated; Talmud Yerushalmi, Midrash and Mishna
 are planned. The user intends to keep the Streamlit-hosted site and retire Railway,
 but wants the existing combined Docker deployment path preserved in case Railway is
 needed again. The current image starts Streamlit and nginx, with an optional separate
-MCP process; Community Cloud runs the Streamlit entrypoint directly. The desired MCP
-target is the testing environment, subject to feasibility. A local fixture-backed
+MCP process; Community Cloud runs separate website and MCP entrypoints. The MCP
+entrypoint has local tests but its hosted deployments remain to be verified. A local fixture-backed
 container setup described above is a learning goal, not an already isolated test
 environment.

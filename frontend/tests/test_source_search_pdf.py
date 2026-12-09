@@ -4,7 +4,7 @@ import unittest
 from contextlib import nullcontext
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 from urllib.parse import parse_qs, urlencode, urlsplit
 
 from streamlit.testing.v1 import AppTest
@@ -14,6 +14,8 @@ ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "frontend"))
 
+from frontend.tests.helpers import query_param_values
+from backend.app.SourceSearchHandler import SourceSearchHandler
 from backend.app.SourceSearchQuery import SourceSearchQuery
 from backend.models_db.Enums import PassageType
 from backend.models_db.SourceClasses.SourceContent import SourceContent
@@ -21,9 +23,49 @@ from backend.models_db.SourceClasses.SourceMetadata import SourceMetadata
 from components import pdf_export
 from pages import source_search
 from pages.source_search_logic import current_search_url
+from backend_pipeline.QA.Tests.conftest import FakeDBapi
 
 
+@patch("backend.monitoring.audit.get_action_log", new=MagicMock())
 class SourceSearchResultsTests(unittest.TestCase):
+    def test_search_page_runs_real_filtering_and_ranking_and_displays_content(self):
+        database = FakeDBapi.create()
+        matching = SourceMetadata(key="TN_Genesis_0_1:1", summary_en="Matching summary",
+                                  passage_types=[PassageType.LAW])
+        database.insert_source_metadata(matching)
+        database.insert_source_metadata(SourceMetadata(key="TN_Genesis_0_1:2",
+                                                       passage_types=[PassageType.PROPHECY]))
+        database.insert_source_metadata(SourceMetadata(key="BT_Berakhot_0_2a:1",
+                                                       passage_types=[PassageType.LAW]))
+        database.find_one_source_content = MagicMock(
+            return_value=SourceContent(matching.key, ["<p>English passage</p>", "<p>מקור</p>"])
+        )
+        handler = SourceSearchHandler.__new__(SourceSearchHandler)
+        handler.db_api = database
+        handler.faiss = MagicMock()
+        handler.bm25 = MagicMock()
+        handler.faiss.search.return_value = [matching.key]
+        handler.bm25.search.return_value = [matching.key]
+        app = AppTest.from_string('from pages.source_search import render\nrender("en")')
+        with patch.object(source_search, "preload_all_entity_options"), \
+             patch.object(source_search, "render_entity_facets"), \
+             patch("pages.source_search_logic.SourceSearchHandler", return_value=handler):
+            app.run()
+            app.checkbox(key="passage_filter_LAW").check().run()
+            app.checkbox(key="source_type_filter_TN").check().run()
+            app.text_input(key="free_text_query").set_value("prayer").run()
+            next(button for button in app.button if button.label == "Find Sources").click().run()
+            self.assertFalse(app.exception)
+            answer = app.session_state["_search_ans"]
+            self.assertEqual(answer.total_sources, 1)
+            self.assertEqual([source.key for source in answer.src_metadata_lst], [matching.key])
+            self.assertTrue(any("Matching summary" in item.value for item in app.caption))
+            self.assertIn("English passage", app.code[0].value)
+            self.assertIn("מקור", app.code[0].value)
+            self.assertEqual(query_param_values(app, "pt"), ["LAW"])
+            self.assertEqual(query_param_values(app, "st"), ["TN"])
+            handler.faiss.search.assert_called_once_with("prayer", top_k=None, lang="en")
+
     def test_pagination_arrows_follow_language_direction(self):
         for lang, previous, following in (("en", "←", "→"), ("he", "→", "←")):
             with self.subTest(lang=lang):
@@ -113,6 +155,7 @@ _render_results_body(st.session_state["answer"], "he")
         self.assertEqual(app.info[0].value, "תוכן המקור אינו זמין")
 
 
+@patch("backend.monitoring.audit.get_action_log", new=MagicMock())
 class SourceSearchPdfTests(unittest.TestCase):
     def test_pdf_search_parameters_are_bilingual_and_cover_active_filters(self):
         search_url = "https://example.test/source_search?" + urlencode({
@@ -255,7 +298,7 @@ render(lang)
             self.assertTrue(app.toggle[0].value)
             app.button[0].click().run()
             self.assertTrue(search.call_args.args[0].match_all_entities)
-            self.assertEqual(app.query_params["entity_match"], ["all"])
+            self.assertEqual(query_param_values(app, "entity_match"), ["all"])
             self.assertFalse(app.exception)
 
     def test_deferred_download_uses_executed_search_url_without_session_state(self):

@@ -6,11 +6,11 @@ Source of truth: `backend_pipeline/data_pipeline/populator_scripts/EntityPipelin
 
 A thin driver that runs `DBPopulateEntityRelGraph` and/or `DBPopulateEntityEnrichment`
 across any list of books — one book, all of Tanach, all of Bavli, everything — from one
-place, instead of hand-editing each populator's `setUp()` and clicking "Run" book-by-book.
+place, instead of hand-editing each populator's `setup()` book-by-book.
 
 It is **not** a rewrite of either populator. For every `(book, step, stage)` it drives, it
 builds a real instance of the existing class and calls one of its existing, already-tested
-public `test_*` methods — the exact same method you'd click "Run" on in an IDE. See
+public operations. See
 `_STAGE_METHOD` in the module for the full `(Step, Stage) -> method name` table. No
 population/resolution/disambiguation logic lives in this file.
 
@@ -52,10 +52,10 @@ See [`../conventions/safety_and_testing.md`](../conventions/safety_and_testing.m
 
 ## How book/model/cap overrides reach the populators
 
-Both populators' `setUp()` read `book_to_extract`/`book_to_enrich`, `max_sources_to_extract`,
+Both populators' `setup()` read `book_to_extract`/`book_to_enrich`, `max_sources_to_extract`,
 and the LLM provider via a `getattr(self, "<attr>", <hardcoded default>)` hook (see
 `population_pipeline_overview.md`). The runner constructs an instance, sets those attributes,
-*then* calls `instance.setUp()` — the override wins. Running either populator directly
+*then* calls `instance.setup()` — the override wins. Running either populator directly
 (nothing pre-set) is completely unaffected and keeps its old hardcoded defaults.
 
 Choose the provider with `model_provider=ModelProvider.<...>` when constructing the runner.
@@ -83,9 +83,9 @@ enriches). `preview_missing()` reads records but can create missing indexes duri
 the `source_keys_filter` hook (`_run_one` forwards `self.source_keys_filter`, default `None`).
 Note rel-graph phase 2 still re-applies every JSON in the book's dir (idempotent).
 
-## Multi-book DB connection handling (why `tearDown()` is never called here)
+## Multi-book DB connection handling (why `close()` is never called here)
 
-`DBParentClass.tearDown()` (the common base both populators inherit) calls
+`DBParentClass.close()` (the common base both populators inherit) calls
 `self.db_api.disconnect()` after every test — fine for a single IDE-run test (the process
 exits right after), fatal for a loop: `DBapiMongoDB` is `@singleton`
 (`backend/common/Decorators.py`) — once `disconnect()` sets `self.client = None`, nothing in
@@ -93,13 +93,13 @@ the same process can reconnect it, because the singleton decorator returns the *
 (now-disconnected) instance on every later `DBFactory.get_population_db_mongo()` call rather than
 re-running `__init__`/`connect()`.
 
-So the runner **never calls `instance.tearDown()`**. Per `(book, step)` it only calls
+So the runner **never calls `instance.close()`**. Per `(book, step)` it only calls
 `<caller>.close()` directly (`pydantic_caller` / `enrichment_caller` — deletes that run's
-Gemini context-cache resource, the other thing `tearDown()` would have done, safe/cheap to
+Gemini context-cache resource, the other thing `close()` would have done, safe/cheap to
 call every time). The shared DB connection is disconnected exactly once, by
 `EntityPipelineRunner.close()`, after the entire run is done — always call it in a `finally`.
 
-`setUpClass()` (connects the DB, loads queries) is likewise called once per populator class
+`initialize_class()` (connects the DB, loads queries) is likewise called once per populator class
 actually used in a run, not once per book — cheap to repeat (idempotent), but no reason to.
 
 ## Recommended workflow for a large run (e.g. all of Tanach, all of Bavli)
@@ -123,7 +123,7 @@ plan after a partial failure only (re-)does what wasn't already written.
 `continue_on_error=True` (on `run_full_pipeline`/`run_step`) logs a failed `(book, step)` and
 keeps going instead of stopping the whole run — useful for a long unattended run across every
 book; inspect `runner.results` afterwards for the failures. Default is `False` (stop
-immediately on the first failure) — a `setUp()`-level failure (e.g. a bad/missing API key)
+immediately on the first failure) — a `setup()`-level failure (e.g. a bad/missing API key)
 always stops the run regardless of this flag, since it would just repeat for every remaining
 book.
 

@@ -6,15 +6,15 @@ in each family's consolidated confidence file. Decisions are
 applied by DBApplyMergeDecisions. Format + semantics: merge_candidates.py and
 control_docs/pipeline/merge_entities.md. Output dir: Paths.MERGE_REVIEW_DIR.
 
-Entry points (unittest-style, like the sibling populators):
-  - test_identify_prefix_matches     -> prefix_matches/person_prefix_matches_NNN.md
+Entry points:
+  - identify_prefix_matches     -> prefix_matches/person_prefix_matches_NNN.md
         'akiva' / 'rabbi akiva' / 'rav akiva' (title prefixes: see merge_candidates.TITLE_PREFIXES)
-  - test_identify_same_name_matches  -> same_name_matches/person_same_name_matches_NNN.md
+  - identify_same_name_matches  -> same_name_matches/person_same_name_matches_NNN.md
         identical display_en_name; shows each entity's relationships, warns on God/Hashem parents
-  - test_identify_close_spelling_matches -> close_spelling_matches/person_close_spelling_matches_NNN.md
+  - identify_close_spelling_matches -> close_spelling_matches/person_close_spelling_matches_NNN.md
         transliteration variants such as hanna / hana / hannah
 
-Runtime knobs (set in setUp):
+Runtime knobs (set in setup):
   - max_entities_to_check: only check the first N persons (sorted by name) as starting points;
     None = every person. Persons without any candidate are skipped and appear in no file.
   - max_entities_per_file: files are split so none has more than this many entities
@@ -62,23 +62,23 @@ _KIND_INFO = {
 
 
 class DBIdentifyPersonMergeCandidates(DBParentClass):
-    __test__ = True
 
-    def setUp(self):
-        super().setUp()
+
+    def setup(self):
+        super().setup()
         # ====== OPTIONAL: LIMIT TO FIRST N PERSONS (set None to check everyone) ======
         # self.max_entities_to_check: Optional[int] = getattr(self, "max_entities_to_check", 50)
         self.max_entities_to_check: Optional[int] = getattr(self, "max_entities_to_check", None)
         self.max_entities_per_file: int = getattr(self, "max_entities_per_file", mc.DEFAULT_MAX_ENTITIES_PER_FILE)
         self.output_dir: str = getattr(self, "output_dir", Paths.MERGE_REVIEW_DIR)
 
-    def test_identify_prefix_matches(self) -> None:
+    def identify_prefix_matches(self) -> None:
         self._identify(mc.KIND_PREFIX)
 
-    def test_identify_same_name_matches(self) -> None:
+    def identify_same_name_matches(self) -> None:
         self._identify(mc.KIND_SAME_NAME)
 
-    def test_identify_close_spelling_matches(self) -> None:
+    def identify_close_spelling_matches(self) -> None:
         self._identify(mc.KIND_CLOSE_SPELLING)
 
     def _identify(self, kind: str) -> None:

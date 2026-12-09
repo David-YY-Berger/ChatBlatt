@@ -11,6 +11,10 @@ BASH = os.environ.get("TEST_BASH", "bash")
 
 
 class DeploymentProcessTests(unittest.TestCase):
+    def setUp(self):
+        if os.name == "nt" and shutil.which("cygpath") is None:
+            self.skipTest("Deployment shell tests on Windows require Git Bash and cygpath.")
+
     def run_entrypoint(self, enabled=None, setup="railway_prod"):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
@@ -78,7 +82,7 @@ class DeploymentProcessTests(unittest.TestCase):
 
     def test_disabled_starts_only_website_and_nginx(self):
         result, started, config = self.run_entrypoint("false")
-        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(result.returncode, 1, result.stderr)
         self.assertCountEqual(started, ["streamlit", "nginx"])
         self.assertIn("return 503;", config)
         self.assertIn("proxy_pass http://127.0.0.1:8501;", config)
@@ -88,7 +92,7 @@ class DeploymentProcessTests(unittest.TestCase):
         for enabled in (None, "true"):
             with self.subTest(enabled=enabled):
                 result, started, config = self.run_entrypoint(enabled)
-                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(result.returncode, 1, result.stderr)
                 self.assertCountEqual(started, ["streamlit", "mcp", "nginx"])
                 self.assertIn("proxy_pass http://127.0.0.1:8502;", config)
                 self.assertIn("proxy_pass http://127.0.0.1:8501;", config)
@@ -97,18 +101,18 @@ class DeploymentProcessTests(unittest.TestCase):
         for enabled in ("no", ""):
             with self.subTest(enabled=enabled):
                 result, started, _ = self.run_entrypoint(enabled)
-                self.assertNotEqual(result.returncode, 0)
+                self.assertEqual(result.returncode, 1, result.stderr)
                 self.assertIn("MCP_ENABLED must be true or false", result.stderr)
                 self.assertEqual(started, [])
 
     def test_testing_deployment_needs_only_test_reader(self):
         result, started, _ = self.run_entrypoint("false", setup="streamlit_testing")
-        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(result.returncode, 1, result.stderr)
         self.assertCountEqual(started, ["streamlit", "nginx"])
 
     def test_invalid_deployment_fails_before_starting_children(self):
         result, started, _ = self.run_entrypoint("false", setup="invalid")
-        self.assertNotEqual(result.returncode, 0)
+        self.assertEqual(result.returncode, 1, result.stderr)
         self.assertIn("Invalid DEPLOYMENT_SETUP", result.stderr)
         self.assertEqual(started, [])
 

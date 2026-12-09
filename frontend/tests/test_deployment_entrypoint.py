@@ -2,27 +2,31 @@ import os
 import sys
 import unittest
 from pathlib import Path
-from unittest.mock import PropertyMock, patch
+from unittest.mock import MagicMock, patch
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 
 from streamlit.runtime.pages_manager import PagesManager
 from streamlit.testing.v1 import AppTest
-from streamlit.util import calc_md5
+from streamlit.util import calc_hash
 
 from frontend import app
-import metrics
 
 
+def _page_hash(page_name):
+    return calc_hash(page_name)
+
+
+@patch("backend.monitoring.audit.get_action_log", new=MagicMock())
 class DeploymentEntrypointTests(unittest.TestCase):
     def test_mcp_instructions_load_in_both_languages(self):
         for lang, expected in (("en", "What is an MCP?"), ("he", "מהו MCP?")):
             with self.subTest(lang=lang):
                 test_app = AppTest.from_file(str(ROOT / "streamlit_app.py"))
-                test_app._page_hash = calc_md5("mcp_setup")
+                test_app._page_hash = _page_hash("mcp_setup")
                 test_app.session_state["lang"] = lang
-                with patch.dict(os.environ, {"MCP_ENABLED": "true"}), \
+                with patch.dict(os.environ, {"MCP_ENABLED": "true", "DEPLOYMENT_SETUP": "railway_prod"}), \
                      patch.object(PagesManager, "uses_pages_directory", None):
                     test_app.run(timeout=30)
                 self.assertFalse(test_app.exception)
@@ -30,40 +34,35 @@ class DeploymentEntrypointTests(unittest.TestCase):
                 self.assertEqual(len(test_app.code), 1)
                 self.assertEqual(test_app.subheader[0].value, expected)
 
-    def test_mode_banners_and_testing_url_on_shared_mcp_page(self):
+    def test_mode_banners_and_single_url_on_shared_mcp_page(self):
+        from system_common.DeploymentSetup import MCP_URLS, DeploymentSetup
         for lang in ("en", "he"):
-            for admin, testing in ((False, False), (True, False), (False, True), (True, True)):
-                with self.subTest(lang=lang, admin=admin, testing=testing):
-                    test_app = AppTest.from_file(str(ROOT / "streamlit_app.py"))
-                    test_app._page_hash = calc_md5("mcp_setup")
-                    test_app.session_state["lang"] = lang
-                    test_app.query_params["admin"] = "true" if admin else "false"
-                    url = ("https://eitz-habina-testing.streamlit.app/mcp_setup"
-                           if testing else "https://eitz-habina-prod.up.railway.app/mcp_setup")
-                    with patch.dict(os.environ, {"MCP_ENABLED": "true"}), \
-                         patch.object(PagesManager, "uses_pages_directory", None), \
-                         patch.object(type(metrics.st.context), "url", new_callable=PropertyMock,
-                                      return_value=url):
-                        test_app.run(timeout=30)
-                    self.assertFalse(test_app.exception)
-                    warnings = [warning.value for warning in test_app.warning]
-                    self.assertEqual(len(warnings), int(admin) + int(testing))
-                    if admin:
-                        self.assertIn(app.get_text("ui.admin_banner", lang), warnings)
-                    if testing:
-                        self.assertIn(app.get_text("ui.testing_banner", lang), warnings)
-                    urls = [code.value for code in test_app.code]
-                    self.assertEqual(len(urls), 2 if admin or testing else 1)
-                    if admin or testing:
-                        self.assertEqual(urls[1], app.mcp_setup.MCP_TESTING_URL)
-
+            for admin in (False, True):
+                for setup in DeploymentSetup:
+                    testing = setup is DeploymentSetup.STREAMLIT_TESTING
+                    with self.subTest(lang=lang, admin=admin, setup=setup.value):
+                        test_app = AppTest.from_file(str(ROOT / "streamlit_app.py"))
+                        test_app._page_hash = _page_hash("mcp_setup")
+                        test_app.session_state["lang"] = lang
+                        test_app.query_params["admin"] = "true" if admin else "false"
+                        with patch.dict(os.environ, {"MCP_ENABLED": "true", "DEPLOYMENT_SETUP": setup.value}), \
+                             patch.object(PagesManager, "uses_pages_directory", None):
+                            test_app.run(timeout=30)
+                        self.assertFalse(test_app.exception)
+                        warnings = [warning.value for warning in test_app.warning]
+                        self.assertEqual(len(warnings), int(admin) + int(testing))
+                        if admin:
+                            self.assertIn(app.get_text("ui.admin_banner", lang), warnings)
+                        if testing:
+                            self.assertIn(app.get_text("ui.testing_banner", lang), warnings)
+                        self.assertEqual([code.value for code in test_app.code], [MCP_URLS[setup]])
     def test_disabled_mcp_page_shows_unavailable_in_both_languages(self):
         for lang in ("en", "he"):
             with self.subTest(lang=lang):
                 test_app = AppTest.from_file(str(ROOT / "streamlit_app.py"))
-                test_app._page_hash = calc_md5("mcp_setup")
+                test_app._page_hash = _page_hash("mcp_setup")
                 test_app.session_state["lang"] = lang
-                with patch.dict(os.environ, {"MCP_ENABLED": "false"}), \
+                with patch.dict(os.environ, {"MCP_ENABLED": "false", "DEPLOYMENT_SETUP": "railway_prod"}), \
                      patch.object(PagesManager, "uses_pages_directory", None):
                     test_app.run(timeout=30)
                 self.assertFalse(test_app.exception)
@@ -73,7 +72,8 @@ class DeploymentEntrypointTests(unittest.TestCase):
     def test_home_load_runs_shared_app(self):
         test_app = AppTest.from_file(str(ROOT / "streamlit_app.py"))
 
-        with patch.object(PagesManager, "uses_pages_directory", None), \
+        with patch.dict(os.environ, {"DEPLOYMENT_SETUP": "railway_prod"}), \
+             patch.object(PagesManager, "uses_pages_directory", None), \
              patch.object(app.home, "render") as render:
             test_app.run(timeout=30)
             self.assertFalse(test_app.exception)
@@ -82,9 +82,10 @@ class DeploymentEntrypointTests(unittest.TestCase):
 
     def test_direct_page_load_runs_shared_app_before_renderer(self):
         test_app = AppTest.from_file(str(ROOT / "streamlit_app.py"))
-        test_app._page_hash = calc_md5("source_search")
+        test_app._page_hash = _page_hash("source_search")
 
-        with patch.object(PagesManager, "uses_pages_directory", None), \
+        with patch.dict(os.environ, {"DEPLOYMENT_SETUP": "railway_prod"}), \
+             patch.object(PagesManager, "uses_pages_directory", None), \
              patch.object(app.source_search, "render") as render:
             test_app.run(timeout=30)
             self.assertFalse(test_app.exception)

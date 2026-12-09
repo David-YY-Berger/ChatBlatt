@@ -12,7 +12,7 @@ Merges BY ENTITY KEY (EntityMerger), so same-named entities are no problem.
                                 kind's threshold. Even then, a group containing a pre-populated
                                 person (book_references set - deliberately separate people) is skipped
                                 unless it was explicitly ticked `merge`.
-  - dry_run (default True)   -> only prints the plan; nothing is written. Set dry_run = False in setUp to apply.
+  - dry_run (default True)   -> only prints the plan; nothing is written. Set dry_run = False in setup to apply.
 
 Per group: all keys must still exist (else the group is stale -> skipped, e.g. an entity was already merged
 via another group), target = entity named like the group label (else the one with most rels), final display
@@ -36,10 +36,10 @@ class ParentCleanupError(RuntimeError):
 
 
 class DBApplyMergeDecisions(DBParentClass):
-    __test__ = True
 
-    def setUp(self):
-        super().setUp()
+
+    def setup(self):
+        super().setup()
         # ====== SAFETY: dry run unless explicitly switched off ======
         self.dry_run: bool = getattr(self, "dry_run", True)
         # ====== "skip" = merge only ticked groups; "merge" = merge all except dont-merge/conflict ======
@@ -48,7 +48,7 @@ class DBApplyMergeDecisions(DBParentClass):
         # self.confidence_thresholds = {mc.KIND_CLOSE_SPELLING: 25}
         self.review_dir: str = getattr(self, "review_dir", Paths.MERGE_REVIEW_DIR)
 
-    def test_apply_prefix_merge_decisions(self) -> None:
+    def apply_prefix_merge_decisions(self) -> None:
         confidence_path = os.path.join(
             self.review_dir, "prefix_matches", "confidence_person_prefix_matches.md"
         )
@@ -65,17 +65,17 @@ class DBApplyMergeDecisions(DBParentClass):
             )
         self._apply_groups(parsed, confidence_path)
 
-    def test_apply_prefix_merge_except_dont_merge(self) -> None:
+    def apply_prefix_merge_except_dont_merge(self) -> None:
         self.undecided_policy = mc.UNDECIDED_MERGE
-        self.test_apply_prefix_merge_decisions()
+        self.apply_prefix_merge_decisions()
 
-    def test_apply_merge_decisions(self) -> None:
+    def apply_merge_decisions(self) -> None:
         self._apply_review_family(None)
 
-    def test_apply_same_name_merge_decisions(self) -> None:
+    def apply_same_name_merge_decisions(self) -> None:
         self._apply_review_family(mc.KIND_SAME_NAME)
 
-    def test_apply_close_spelling_merge_decisions(self) -> None:
+    def apply_close_spelling_merge_decisions(self) -> None:
         self._apply_review_family(mc.KIND_CLOSE_SPELLING)
 
     def _apply_review_family(self, kind: Optional[str]) -> None:

@@ -55,7 +55,7 @@ and Babylonian Talmud (`BT`).
 ## Offline data pipeline
 
 The main implementation is under `backend_pipeline/data_pipeline/`. Populator entry points
-are unittest-style `test_*` methods; the multi-book
+are explicitly invoked operations, not tests; the multi-book
 [`EntityPipelineRunner`](pipeline/entity_pipeline_runner.md) is the driver for the
 entity/relationship and enrichment steps.
 

@@ -16,6 +16,7 @@ from backend.models_db.SourceClasses.SourceMetadata import SourceMetadata
 from frontend.pages.places_visited import _results_html
 from streamlit.testing.v1 import AppTest
 
+from frontend.tests.helpers import query_param_values
 
 def option(key, name, heb=""):
     return SimpleNamespace(key=key, display_en_name=name, display_heb_name=heb)
@@ -25,6 +26,8 @@ def source(key, rels, en="English summary", heb="תקציר"):
     return SourceMetadata(key=key, rel_keys=set(rels), summary_en=en, summary_heb=heb)
 
 
+@patch.dict("os.environ", {"DEPLOYMENT_SETUP": "railway_prod"})
+@patch("backend.monitoring.audit.get_action_log", new=MagicMock())
 class PlacesVisitedTests(unittest.TestCase):
     def setUp(self):
         self.people = [option("p", "David", "דוד"), option("unused", "Unused")]
@@ -150,16 +153,16 @@ render("en")
         self.db.find_one_source_content.side_effect = lambda key: SourceContent(key, ["en", "he"])
         with patch("backend.db.DBFactory.DBFactory.get_prod_db_mongo", return_value=self.db):
             app.run()
-            app.selectbox[0].select(app.selectbox[0].options[0]).run()
-            app.checkbox[1].uncheck().run()
+            app.selectbox[0].select(app.selectbox[0].options[0])
+            app.checkbox[1].uncheck()
             app.button[0].click().run()
 
-        self.assertEqual(app.query_params["pv_mode"], ["person"])
-        self.assertEqual(app.query_params["pv_id"], ["p"])
-        self.assertEqual(app.query_params["pv_rel"], ["diedIn,visited"])
-        self.assertEqual(app.query_params["pv_mentioned"], ["0"])
-        self.assertEqual(app.query_params["lang"], ["he"])
-        self.assertEqual(app.query_params["admin"], ["false"])
+        self.assertEqual(query_param_values(app, "pv_mode"), ["person"])
+        self.assertEqual(query_param_values(app, "pv_id"), ["p"])
+        self.assertEqual(query_param_values(app, "pv_rel"), ["diedIn,visited"])
+        self.assertEqual(query_param_values(app, "pv_mentioned"), ["0"])
+        self.assertEqual(query_param_values(app, "lang"), ["he"])
+        self.assertEqual(query_param_values(app, "admin"), ["false"])
         self.assertFalse(app.exception)
 
     def test_shareable_url_restores_place_filters_and_runs_once(self):

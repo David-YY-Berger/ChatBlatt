@@ -74,16 +74,16 @@ reference string (all alt-spellings via `"A / B"` tried together as one candidat
 
 ## Entry points
 
-- `test_validate_names` (Tanach file, corpus TN+BT) / `test_validate_names_bavli`
+- `validate_names` (Tanach file, corpus TN+BT) / `validate_names_bavli`
   (`ambiguous_bavli_characters.json`, 97 entries, same schema, corpus BT only) — read-only
   check that every `NAME_FIELDS` name appears verbatim in the corpus; both share
   `_validate_names(file_path, corpus_collections)`.
-- `test_print_prepopulation_report` — **read-only**, safe anytime: loads the file, computes
+- `print_prepopulation_report` — **read-only**, safe anytime: loads the file, computes
   the full resolution plan, prints it (resolved/unresolved counts, plain persons, siblings,
   ignore-filter collisions, bad book names) plus the pre-flight check. Always run this first.
-- `test_run_prepopulation` — the mutating runner for both files, in Tanach-then-Bavli order.
+- `run_prepopulation` — the mutating runner for both files, in Tanach-then-Bavli order.
   If the Tanach pre-flight check fails, the Bavli file is not attempted. Run the read-only
-  `test_print_prepopulation_report` / `test_print_prepopulation_report_bavli` first to
+  `print_prepopulation_report` / `print_prepopulation_report_bavli` first to
   inspect each file's plan and pre-flight status.
 
 ## Known limitations (by design, not bugs)

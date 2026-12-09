@@ -94,7 +94,7 @@ def generic_section_sort_key(section: str) -> Tuple:
 # Maps SourceType name -> sort key function
 _SORT_KEY_REGISTRY: dict[str, Callable] = {
     "BT": bt_section_sort_key,
-    "JT": bt_section_sort_key,   # Talmud Yerushalmi uses similar folio logic
+    "JT": generic_section_sort_key,
     "TN": tn_section_sort_key,
     "MS": tn_section_sort_key,   # Mishna uses chapter:mishna notation
 }

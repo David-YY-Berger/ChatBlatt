@@ -14,21 +14,14 @@ the [Google Analytics setup checklist](google_analytics_setup.md).
 
 ## Configuration and deployment
 
-- The canonical app URL is `BASE_URL` in `system_common/UrlPaths.py`; it defaults
-  to `https://eitz-habina-prod.up.railway.app/`. Set `EITZ_HABINA_BASE_URL` to change it
-  without editing code. It also controls generated links and the only origin
-  on which the analytics component sends events. Include the scheme and, if
-  applicable, the port. Configure the production deployment with
-  `EITZ_HABINA_BASE_URL=https://eitz-habina-prod.up.railway.app/`;
-  set it to the public URL on each deployment separately;
-  see [deployment](overview.md#deployment) for the Streamlit Cloud and Railway
-  URLs.
-- Analytics is permanently disabled on
-  `https://eitz-habina-testing.streamlit.app/`, even if `admin=false` is in the
-  URL or the base-URL environment variable is accidentally set to the testing
-  origin. Testing-site activity never loads the GA tag or sends app events.
-  The shared UI identifies this site with a testing banner based on the actual
-  browser URL.
+- The canonical app URL is `BASE_URL` in `system_common/UrlPaths.py`, derived from
+  the `DEPLOYMENT_SETUP` system variable (`system_common/DeploymentSetup.py`; see
+  [deployment setups](../devops/01-environments.md#deployment-setups)). It controls
+  generated links and the only origin on which the analytics component sends
+  events. `EITZ_HABINA_BASE_URL` is no longer used.
+- Analytics is permanently disabled when `DEPLOYMENT_SETUP=streamlit_testing`,
+  even if `admin=false` is in the URL: the GA tag never loads and neither app
+  events nor MCP tool events are sent. The shared UI shows a testing banner.
 - Set `GA4_MEASUREMENT_ID` to override the default ID. An invalid ID disables
   tracking and is reported in the browser console.
 - Create a Measurement Protocol API secret for the web stream and set the
@@ -132,17 +125,29 @@ fields; consult Google's property settings and privacy documentation. Analytics
 is intended to measure application usage, not to capture personal search text.
 Entity names are public database content, not the visitor's identity.
 
+## Redis action audit
+
+Independently of GA4, `metrics.record()` also writes every action to the capped Redis list
+shown on `/system_monitor` (last 30; page views too). Unlike GA4 this includes the testing
+site and `admin=true` sessions (tagged `admin`). It is fail-silent when Redis is not
+configured. Details, key names and privacy: [system_monitor.md](system_monitor.md).
+
 ## Verification
 
-Run the frontend regression tests from the project root:
+Run the complete isolated regression set from the project root:
 
 ```powershell
-.\venv\Scripts\python.exe -m unittest frontend.tests.test_metrics frontend.tests.test_research_mcp frontend.tests.test_navigation_menu frontend.tests.test_selector_fragments frontend.tests.test_source_search_pdf frontend.tests.test_entity_relationships
-node --test frontend\tests\test_metrics_client.js
+.\venv\Scripts\python.exe run_tests.py
+```
+
+For just the browser client, run its local Node harness:
+
+```powershell
+node --test frontend\components\metrics_client\metrics.test.js
 ```
 
 For browser testing without sending real data, run
-`frontend/tests/metrics_fixture.py` with Streamlit, set `EITZ_HABINA_BASE_URL`
+`frontend/tests/metrics_fixture.py` with Streamlit, set `DEPLOYMENT_SETUP`
 to its localhost origin, and intercept the `googletagmanager.com` script.
 Check the iframe's `dataLayer`: normal navigation, search, and PDF clicks should
 emit the events above; the entered free text must not appear. Repeat with

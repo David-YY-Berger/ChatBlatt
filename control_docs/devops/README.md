@@ -28,10 +28,10 @@ A module marked as dependent on another can still be read independently.
 - Keep the public app on Streamlit Community Cloud; measure requirements before
   choosing any fallback. Remove the Fly.io deployment workflow, but preserve the
   existing Railway-compatible Docker path so Railway can be restored if wanted.
-- The desired MCP destination is the Streamlit testing environment. Treat this as a
-  feasibility task: the standalone Streamlit Community Cloud entrypoint does not
-  itself expose the existing `/mcp` endpoint. Do not claim MCP is hosted there until
-  it is implemented and verified.
+- Separate production and testing Community Cloud MCP apps can use
+  `mcp_cloud/app.py`, which serves the existing research MCP and its information
+  page at the app's root URL. Deploy and verify both before claiming they are
+  available; the separate main website still uses `streamlit_app.py`.
 - Use a separate Atlas Free project and cluster for testing. The code supports this,
   but until its target, permissions and app configuration are verified, the
   current testing site remains **not isolated**; never substitute production.
@@ -76,9 +76,13 @@ A module marked as dependent on another can still be read independently.
   treated as a test or release gate. The deletion must reach GitHub before the remote
   workflow is gone; verify its status and check whether its token or Fly service is
   used elsewhere before revoking credentials or retiring resources.
-- The Streamlit site can remain public while Railway is removed. The desired MCP
-  target is the Streamlit testing environment, but hosting feasibility and a working
-  endpoint must be demonstrated before Railway's endpoint is considered replaced.
+- The Streamlit site can remain public while Railway is removed. Hosted MCP
+  behavior and database access must be demonstrated before Railway's endpoint is
+  considered replaced.
+- A public `/system_monitor` page shows host health, MCP reachability and the last
+  30 UI actions / 100 MCP calls, stored in capped lists in a free Upstash Redis database
+  (`REDIS_URL`, keys prefixed per `DEPLOYMENT_SETUP`). Redis is optional: without it the
+  app works and the audit is skipped. See [system monitor](../frontend/system_monitor.md).
 
 For podcast generation: the app's website, backend logic, database and search indexes
 are the focus of the DevOps exercises. The pipeline is background context, not a

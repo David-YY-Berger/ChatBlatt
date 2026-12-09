@@ -16,7 +16,7 @@ indexes per engine (`LANG_EN`/`LANG_HEB`).
 
 ## Populating
 
-`DBPopulateFaissAndBm25.test_populate_faiss_bm25_index`: clears both indexes (both
+`DBPopulateFaissAndBm25.populate_faiss_bm25_index`: clears both indexes (both
 languages) first — this is a full rebuild, not incremental — then bulk-populates in batches
 with periodic checkpointing to Mongo (crash insurance). Storage lives in the `Faiss` DB
 (`Collections.FS` / `Collections.BM25` — see `data_model/db_and_collections.md`).

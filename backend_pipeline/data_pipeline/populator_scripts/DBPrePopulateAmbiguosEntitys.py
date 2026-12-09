@@ -94,19 +94,19 @@ class DBPrePopulateAmbiguosEntitys(DBParentClass):
     Notes/entity_prepopulation_guide.md for the full design.
     """
 
-    def setUp(self):
-        super().setUp()
+    def setup(self):
+        super().setup()
 
-    def tearDown(self):
-        super().tearDown()
+    def close(self):
+        super().close()
 
     # ─── Entry point ────────────────────────────────────────────────────────
 
-    def test_validate_names(self) -> None:
+    def validate_names(self) -> None:
         """Name validation for the Tanach characters file (corpus: TN + BT)."""
         self._validate_names(Paths.AMBIGUOUS_TANACH_CHARACTERS_JSON, (CollectionObjs.TN, CollectionObjs.BT))
 
-    def test_validate_names_bavli(self) -> None:
+    def validate_names_bavli(self) -> None:
         """Name validation for the Bavli characters file (corpus: BT only)."""
         self._validate_names(Paths.AMBIGUOUS_BAVLI_CHARACTERS_JSON, (CollectionObjs.BT,))
 
@@ -258,17 +258,17 @@ class DBPrePopulateAmbiguosEntitys(DBParentClass):
 
     # ─── Entry points ───────────────────────────────────────────────────────────────
 
-    def test_print_prepopulation_report(self) -> None:
+    def print_prepopulation_report(self) -> None:
         """
         SAFE, read-only dry run: loads the input file, computes the full reference-
         resolution plan (no DB writes) and prints the report described in guide §2.7,
         plus a read-only pre-flight check against the DB for unexpectedly pre-existing
-        same-named people. Review this before ever calling test_run_prepopulation.
+        same-named people. Review this before ever calling run_prepopulation.
         """
         self._print_report(Paths.AMBIGUOUS_TANACH_CHARACTERS_JSON)
 
-    def test_print_prepopulation_report_bavli(self) -> None:
-        """SAFE, read-only dry run for the Bavli file - see test_print_prepopulation_report."""
+    def print_prepopulation_report_bavli(self) -> None:
+        """SAFE, read-only dry run for the Bavli file - see print_prepopulation_report."""
         self._print_report(Paths.AMBIGUOUS_BAVLI_CHARACTERS_JSON)
 
     def _print_report(self, file_path: str) -> None:
@@ -277,7 +277,7 @@ class DBPrePopulateAmbiguosEntitys(DBParentClass):
         preflight_issues = self._preflight_check(entries, plan, file_path)
         self._print_plan_report(entries, plan, preflight_issues)
 
-    def test_run_prepopulation(self) -> None:
+    def run_prepopulation(self) -> None:
         """
         Pre-populates both the Tanach characters and Bavli sages, in that order. Each entry
         is created as its own EPerson, then its person/place/tribe references are resolved
@@ -606,11 +606,11 @@ class DBPrePopulateAmbiguosEntitys(DBParentClass):
 
         if preflight_issues:
             print(f"\n{'=' * 60}\nPRE-FLIGHT ISSUES ({len(preflight_issues)}) - must be resolved before running "
-                  f"test_run_prepopulation:\n{'=' * 60}")
+                  f"run_prepopulation:\n{'=' * 60}")
             for issue in preflight_issues:
                 print(f"    [PRE-FLIGHT] {issue}")
         else:
-            print("\nNo pre-flight issues - safe to run test_run_prepopulation.")
+            print("\nNo pre-flight issues - safe to run run_prepopulation.")
         print(f"{'=' * 60}")
 
     # ─── Progress file (guide §2.6 - idempotency without schema changes) ──────────

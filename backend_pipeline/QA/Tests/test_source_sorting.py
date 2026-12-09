@@ -188,7 +188,7 @@ class TestGetAllSrcContentsByBookSorted(unittest.TestCase):
     """Ensure the DB mixin returns SourceContents in sorted order."""
 
     def setUp(self):
-        from conftest import FakeDBapi
+        from backend_pipeline.QA.Tests.conftest import FakeDBapi
         self.db = FakeDBapi.create()
 
     def _insert(self, book, keys):

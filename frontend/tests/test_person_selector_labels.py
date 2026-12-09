@@ -2,10 +2,11 @@ import sys
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 from streamlit.testing.v1 import AppTest
 
+from frontend.tests.helpers import query_param_values
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
 sys.path.insert(0, str(ROOT / "frontend"))
@@ -32,6 +33,7 @@ PEOPLE = [
 ]
 
 
+@patch("backend.monitoring.audit.get_action_log", new=MagicMock())
 class PersonSelectorLabelTests(unittest.TestCase):
     def test_entity_and_tree_labels_and_selection(self):
         handler = SimpleNamespace(get_select_options=lambda: PEOPLE)
@@ -62,7 +64,7 @@ class PersonSelectorLabelTests(unittest.TestCase):
                     self.assertEqual(app.selectbox[0].value, "David (דוד) - King, Prophet [Tanach] (#0002)")
                     app.button[0].click().run()
                     if selector == "entity":
-                        self.assertEqual(app.query_params["id"], ["person0002"])
+                        self.assertEqual(query_param_values(app, "id"), ["person0002"])
                     else:
                         self.assertEqual(app.session_state["center"], "person0002")
                     self.assertFalse(app.exception)

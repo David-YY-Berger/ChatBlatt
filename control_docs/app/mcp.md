@@ -1,9 +1,42 @@
 # Eitz Habina MCP
 
-The public Streamable HTTP endpoint is `/mcp` on the same origin as the
-Streamlit site. Connect an MCP-capable client to
-`https://eitz-habina-prod.up.railway.app/mcp`. No MCP authentication is
-required. Support for remote MCP and its setup varies by chat provider.
+The MCP URL is chosen by the `DEPLOYMENT_SETUP` system variable (see
+[Deployment setups](../devops/01-environments.md#deployment-setups)):
+`streamlit_prod` -> `https://eitz-habina-mcp.streamlit.app/`,
+`streamlit_testing` -> `https://eitz-habina-mcp-testing.streamlit.app/`,
+`railway_prod` -> `https://eitz-habina-prod.up.railway.app/mcp`. The MCP setup
+page shows only the URL of the current setup, even in admin mode. No MCP
+authentication is required. Support for remote MCP and its setup varies by chat provider.
+
+## Streamlit Community Cloud deployments
+
+Create two separate Community Cloud apps from this repository and configure both
+to run `mcp_cloud/app.py`. Choose the intended subdomains
+`eitz-habina-mcp` and `eitz-habina-mcp-testing`, respectively. The entrypoint's
+`mcp_cloud/requirements.txt` includes the shared requirements and pins Streamlit
+1.68.0, whose ASGI app support serves the existing MCP alongside the standalone
+information page. The main website continues to use `streamlit_app.py`.
+
+Set root-level Secrets for each app as described in
+[database configuration](../devops/02-database.md):
+production uses `DEPLOYMENT_SETUP="streamlit_prod"` and the production `DB_*`
+reader settings; testing uses `DEPLOYMENT_SETUP="streamlit_testing"` and the
+separate testing `TEST_DB_*` reader settings. Use read-only MongoDB accounts and
+existing indexes. Optionally add `GA4_API_SECRET` for production MCP metrics;
+testing never sends them. The MCP forces read-only application mode.
+
+The browser and Streamable HTTP MCP clients use the same root URL. A browser
+shows the existing translated MCP page, not the full website. `MCP_ENABLED=false`
+disables the protocol and shows the existing unavailable warning; an invalid
+value fails startup. Restart after changing settings.
+
+Community Cloud apps sleep after inactivity and may need a person to wake them
+in a browser before an MCP client can connect. Deployment, chosen subdomains,
+database permissions, actual resource fit, and Gemini compatibility must be
+verified on the hosted apps; local tests alone do not prove them. After deployment,
+check browser rendering, MCP initialization and tool discovery, and a real
+read-only research call for each environment. Do not retire Railway until its
+replacement has passed these checks.
 
 ## GA4 MCP metrics
 
@@ -24,18 +57,12 @@ client URL. `GA4_MEASUREMENT_ID` is optional and defaults to the existing
 `G-9ZHLKD65GM` web stream. MCP clients do not need the secret or any additional
 setup.
 
-To exclude MCP tool calls from analytics, add `?admin=true` to the server URL:
-`https://eitz-habina-prod.up.railway.app/mcp?admin=true`. This is an analytics
+MCP tool calls are never sent to analytics on `streamlit_testing`. Elsewhere, add
+`?admin=true` to the server URL to opt out (for example
+`https://eitz-habina-prod.up.railway.app/mcp?admin=true`). This is an analytics
 opt-out, not authentication or access control. `admin=false` explicitly enables
 collection for that MCP connection; invalid or repeated conflicting values
-fail closed as opted out. In admin mode or on the Streamlit testing site, the
-MCP setup page also offers
-`https://eitz-habina-prod.up.railway.app/mcp?admin=true&source=streamlit-testing`.
-This distinct testing URL uses the same server and excludes its tool calls from
-analytics; it does not point to a separate database or deployment. The regular
-URL remains available and does not inherit the website's analytics opt-out.
-After configuring the secret, make one tool call with each URL and confirm that
-only the regular URL produces `mcp_tool_call` events in GA4 Realtime.
+fail closed as opted out. The MCP setup page does not advertise a separate admin URL.
 
 The server exposes read-only tools for entity discovery and details, source
 search and text, numbers and units, places visited, family graphs, and
@@ -53,6 +80,9 @@ symbols and unavailable source filters. Similarity text reorders structural
 matches; it does not filter them.
 
 ## Tool reference
+
+The MCP setup page includes a bilingual, collapsible overview of the research
+flow and these tools, with their main inputs and outputs.
 
 All list tools use `offset` (default `0`) and `limit` (default `20`, maximum
 `50`) unless noted. Continue with the returned `next_offset`; a `null` value
@@ -75,6 +105,16 @@ means there are no more results. Tool arguments are JSON objects.
 `get_source_text` uses character-based pagination instead of `limit`; its
 `offset` defaults to `0`. Entity and relationship keys should come from tool
 results rather than being guessed.
+
+## Health endpoint and call audit
+
+`GET /health` on the MCP (also forwarded by the Streamlit Cloud `McpRouter`; on Railway it is
+reachable internally at `127.0.0.1:8502/health`) returns JSON with CPU/memory stats, uptime,
+tools exposed and calls since start. It is read by `/system_monitor`. Every tool call is also
+written to the capped Redis list `eitz:{DEPLOYMENT_SETUP}:mcp_calls` (last 100) with tool,
+outcome, duration, clipped arguments and a pseudonymous session id (caller IP via
+`X-Forwarded-For` + user agent, or `Mcp-Session-Id` when sent). See
+[system_monitor](../frontend/system_monitor.md).
 
 ## Railway deployment
 

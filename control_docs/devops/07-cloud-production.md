@@ -16,14 +16,16 @@ real infrastructure; its state may contain secrets.
 For a podcast: compare a VM, managed container service and Kubernetes control
 plane; compare AWS IAM/VPC/EC2/S3 with GCP IAM/VPC/Compute Engine/Cloud Storage.
 Explain shared responsibility, least privilege, egress, storage, and why free quotas
-are not the same as a permanently free production architecture.
+are not the same as a permanently free production architecture. Today's only managed
+add-on besides MongoDB is the optional free Upstash Redis used by the
+[system monitor](../frontend/system_monitor.md); treat its free-tier request limits as a
+constraint when changing how often the audit is written or read.
 
 ## Labs that don't require a cloud bill
 
 1. Draw the existing system: Streamlit hosting → TLS/network → MongoDB Atlas
-   (`Sources`, `Graphs`, `Faiss`); users access Streamlit directly. Mark the desired
-   MCP endpoint on the testing environment as unverified until the platform can
-   actually host and expose it. Mark secrets, read-only identities,
+   (`Sources`, `Graphs`, `Faiss`); users access Streamlit directly. Mark the separate
+   MCP apps as unverified until deployed and tested. Mark secrets, read-only identities,
    indexes, backups and trust boundaries. Community Cloud's documented outbound IPs
    can change; design Atlas access rules accordingly without claiming IP allowlists
    replace authentication.
@@ -103,6 +105,6 @@ indexes. The current populated corpus is Tanach and Babylonian Talmud; Talmud
 Yerushalmi, Midrash and Mishna are planned. Their eventual size and traffic are
 unknown, so no free hosting fit is guaranteed. The user intends to keep the public
 Streamlit website, retire Railway and preserve a route to restore its Docker setup.
-The desired MCP target is the Streamlit testing environment, subject to technical
-feasibility and verification. AWS, GCP, OpenTofu and other hosting choices in this
+The Community Cloud MCP entrypoint is locally tested but still needs hosted
+verification. AWS, GCP, OpenTofu and other hosting choices in this
 module are learning or future options, not infrastructure already deployed.

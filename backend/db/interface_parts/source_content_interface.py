@@ -3,7 +3,7 @@ from typing import Any, Dict, List, TYPE_CHECKING
 
 from backend.db.Collections import CollectionObjs, Collection
 from backend.db.DBConstants import DBFields
-from backend.models_db.Enums import SourceType, SourceContentType
+from backend.models_db.Enums import SourceContentType
 from backend.models_db.SourceClasses.SourceClass import SourceClass
 from backend.models_db.SourceClasses.SourceContent import SourceContent
 
@@ -47,23 +47,19 @@ class SourceContentInterfaceMixin(ABC):
         """Get all SourceContent documents that belong to a specific book."""
         pass
 
-    def insert_source_content(self, result: SourceContent, ref, start_index):
+    def insert_source_content(self, result: SourceContent, ref=None, start_index=None):
         en = result.content[SourceContentType.EN.value]
         heb = result.content[SourceContentType.HEB.value]
 
         data = {
             DBFields.KEY: result.get_key(),
-            "content": [en, heb, ""],
+            "content": [en, heb],
         }
 
-        # Decide target collection based on source type
-        if result.get_src_type() == SourceType.BT:
-            collection = CollectionObjs.BT
-        elif result.get_src_type() == SourceType.TN:
-            collection = CollectionObjs.TN
-        else:
-            print(f"Unknown src_type '{result.get_src_type()}' at index {start_index}")
-            return
+        source_type = result.get_src_type()
+        collection = CollectionObjs.get_col_obj_from_str(source_type.name) if source_type else None
+        if collection is None:
+            raise ValueError(f"Unknown src_type '{result.get_src_type()}' at index {start_index}")
 
         # Check for existing document with same key
         if self.exists(collection, data[DBFields.KEY]):

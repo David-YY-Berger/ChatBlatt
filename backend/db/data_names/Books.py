@@ -42,6 +42,11 @@ class BookRegistry:
         return sorted(cls.all(), key=lambda b: (b.source_type.value, b.order))
 
 class Books(BookRegistry):
+    @classmethod
+    def all(cls) -> list[Book]:
+        from backend.db.data_names.NewCorpusBooks import corpus_books
+        return super().all() + list(corpus_books())
+
     # ── Torah ──
     GENESIS = Book(1, SourceType.TN, "Bereishit", "בראשית", "Genesis", BookCategoryName.Torah)
     EXODUS = Book(2, SourceType.TN, "Shemot", "שמות", "Exodus", BookCategoryName.Torah)

@@ -16,30 +16,26 @@ gates and the difference between CI passing and real-user availability.
 
 ## Start with the repository as it is
 
-The checked-out `.github/workflows/deploy.yml` was configured to run
-`flyctl deploy --remote-only` on pushes to `main`; GitHub currently reports the
-workflow active, and its latest known run failed. The owner asked to remove it.
-Delete the workflow from the repository, then verify
-the deletion reaches GitHub before considering the remote workflow gone. Check whether
-its token or Fly service is used elsewhere before revoking credentials or retiring
-resources. Do not trigger or recreate this deployment as part of the learning plan.
+The repository has no deployment workflow. `.github/workflows/tests.yml` runs only the
+reviewed, isolated test suites; it does not publish or deploy. Keep production credentials
+out of CI and do not add population or live-database tests to the automatic allowlist.
+The checked-in `deploy/start.sh` remains the separate Railway-compatible path.
 
-The app has `frontend/tests` unittest suites, Node tests for the metrics client, and
-other tests that may access or write the database. Before running or selecting tests,
-prepare an organized inventory: test name/location, what it covers, dependencies,
-database/network access, write risk and a safe run command. Review which tests exist
-and which to run with the owner. Never use indiscriminate repository-wide discovery.
+`python run_tests.py` runs the explicit Python test directories and Node's built-in tests
+for the browser metrics client. The runner selects the testing deployment, forces
+read-only mode, clears database credentials and GA secrets, and the integration tests
+that start servers bind only to loopback. `backend_pipeline/QA/Tests/test_db_health.py`,
+`test_populate_lmm_data.py`, and `test_questions_from_csv.py` include skipped live or
+destructive cases and are not run by this target.
 
 ## Tasks
 
-1. **Inventory first, execute later.** Build the organized test list above and get
-   the owner's review of existing tests, safety and the intended CI allowlist before
-   running them or adding them to a workflow. Confirm selected tests cannot reach or
-   mutate production. Use a disposable service only after Part 2; no real credentials
-   in the runner.
-2. Then create pull-request CI for the approved tests: check out code, select a
-   supported Python, install only declared dependencies and run the reviewed
-   allowlist. Include Node metrics tests only if approved and available. Add focused
+1. **Keep the test allowlist explicit.** Review `control_docs/testing/README.md` and
+   `run_tests.py` when adding suites. Confirm they cannot reach production or mutate
+   persistent data. Use a disposable service only after Part 2; never add real
+   credentials to the runner.
+2. The pull-request workflow checks out code, selects Python and Node, installs only
+   declared dependencies and runs the reviewed allowlist. Add focused
    safety tests for configuration, fixture isolation, bilingual user journeys,
    source/number/entity/relationship search, and compatibility with new
    source types as those features are implemented. Keep fast mocked tests and a
@@ -60,10 +56,9 @@ and which to run with the owner. Never use indiscriminate repository-wide discov
    chosen free GitHub features, document and test the limitation before enabling
    automatic production deployment; do not treat a green badge as a gate.
 6. Preserve the existing Railway-compatible Docker path as a possible return route.
-   Remove the Fly workflow as requested, then verify the remote workflow status and
-   check for other uses of its token/service before revoking credentials or retiring
-   resources. Document the tested commit, testing deployment, production gate,
-   smoke checks and rollback.
+   The test workflow does not change deployment. Document the tested commit, testing
+   deployment, production gate, smoke checks and rollback before enabling any release
+   automation.
 
 ## Cost and security guardrails
 
@@ -99,11 +94,10 @@ The Python Streamlit website calls backend code directly. MongoDB's `Sources` st
 passages, `Graphs` stores entities, relationships and passage metadata, and `Faiss`
 stores semantic FAISS and keyword BM25 indexes. Tanach and Babylonian Talmud are
 populated today; Talmud Yerushalmi, Midrash and Mishna are planned. The user intends
-to keep the Streamlit website, retire Railway and learn a full CI/CD release path.
-The Fly deployment workflow is being removed; the Railway-compatible Docker path
-should remain available. The code supports a separate Free testing cluster, but its
-provisioning and hosted isolation remain to be verified. Tests must first be inventoried and reviewed with the owner before
-execution or CI selection. The CI/CD pipeline and isolated staging described above
-are goals, not existing safeguards. Hosting MCP in the testing environment is
-desired but must be proven feasible. Avoid accidentally running population tests that
-write real data.
+to keep the Streamlit website and learn a full CI/CD release path. No deployment
+workflow is checked in; the Railway-compatible Docker path remains available. The
+code supports a separate Free testing cluster, but its provisioning and hosted
+isolation remain to be verified. The current workflow checks tests only; isolated
+staging and gated release are still goals. The Community Cloud MCP entrypoint is
+locally tested but still needs hosted verification. Avoid accidentally running
+population tests that write real data.

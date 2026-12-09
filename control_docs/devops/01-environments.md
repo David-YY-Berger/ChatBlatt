@@ -32,10 +32,33 @@ configuration have been verified. Its banner and analytics opt-out are useful, n
 safety boundaries. Local staging remains a $0 fallback, but cannot validate the
 hosted provider's network, secrets or runtime.
 
+## Deployment setups
+
+The `DEPLOYMENT_SETUP` system variable selects the database target, public URLs and
+analytics behavior. The options are the `DeploymentSetup` enum in
+`system_common/DeploymentSetup.py`, which also holds the URL tables.
+
+| `DEPLOYMENT_SETUP` | Deployment URL | MCP URL | Analytics |
+|---|---|---|---|
+| `streamlit_prod` | https://eitz-habina.streamlit.app/ | https://eitz-habina-mcp.streamlit.app/ | On (unless `admin=true`) |
+| `streamlit_testing` | https://eitz-habina-testing.streamlit.app/ | https://eitz-habina-mcp-testing.streamlit.app/ | Always off (site and MCP) |
+| `railway_prod` | https://eitz-habina-prod.up.railway.app/ | https://eitz-habina-prod.up.railway.app/mcp | On (unless `admin=true`) |
+
+The MCP setup page shows only the current setup's MCP URL, even in admin mode. An
+invalid or missing value fails rather than defaulting to production, except that
+`BASE_URL` falls back to the Railway URL for tooling that runs without a deployment.
+`EITZ_HABINA_BASE_URL` is no longer read.
+
+**Redis audit store.** Each setup writes its audit lists under its own key prefix
+(`eitz:railway_prod:*`, `eitz:streamlit_prod:*`, `eitz:streamlit_testing:*`) in one free
+Upstash Redis database (`REDIS_URL`); `REDIS_URL_<SETUP>` optionally gives a setup its own
+database. Add the URL as a secret to every deployment and to each MCP app, since both write.
+Unset means the audit is silently disabled. Details: [system monitor](../frontend/system_monitor.md).
+
 ## Tasks and choices
 
 1. Inventory, without printing secret values: deployment URLs, branch/commit, hosting
-   settings, secret **names**, DB targets and roles, `EITZ_HABINA_BASE_URL`, external
+   settings, secret **names**, DB targets and roles, `DEPLOYMENT_SETUP` and its derived URLs, external
    links, and rollback owner. Record which settings are unknown and verify them.
 2. Learn the full CI/CD promotion path: feature branch → reviewed checks → testing
    deployment → production release of the same commit. Agree on branches and which
@@ -46,7 +69,7 @@ hosted provider's network, secrets or runtime.
 3. Configure and verify the required, validated `DEPLOYMENT_SETUP` and target-specific
    connection settings on each deployment. Missing or unknown settings fail rather than
    selecting production. Part 2 covers the singleton, authentication and write guards.
-4. Configure the correct base URL for each deployment; verify shareable links,
+4. Confirm `DEPLOYMENT_SETUP` yields the correct base and MCP URLs; verify shareable links,
    browser analytics and testing-site suppression. A URL flag is not an auth system.
 5. Document a release: record the tested commit, validate staging, promote, verify
    the production commit and key user journeys, and document who can approve a
@@ -62,10 +85,11 @@ hosted provider's network, secrets or runtime.
 - The default in `system_common/UrlPaths.py` and the MCP setup page currently refer
   to Railway. Plan code/docs updates so links don't send users to a removed site.
   Update both language strings if the UI message changes; check metrics and MCP docs.
-- The desired MCP target is the Streamlit testing environment. Verify whether that
-  environment can host and expose the MCP endpoint; the standalone Community Cloud
-  entrypoint does not itself expose Railway's `/mcp`. Keep MCP marked unavailable
-  until the replacement works, and test the setup UX and links.
+- Deploy separate production and testing MCP apps using `mcp_cloud/app.py` and
+  their respective read-only secrets. The root URLs serve the standalone MCP
+  page and the same research protocol; verify both hosted deployments before
+  treating either as available. See [MCP deployment](../app/mcp.md#streamlit-community-cloud-deployments).
+  Community Cloud may require a browser visitor to wake an inactive app.
 - Remove the Fly deployment workflow from the repository as requested. GitHub still
   lists the current workflow as active until the deletion reaches the remote branch.
   Then verify it is no longer runnable and check whether the Fly token/service is
@@ -80,8 +104,8 @@ You can identify the code commit, database target, privilege level and analytics
 setting of each environment without revealing secrets; a release and compatible
 rollback are documented and rehearsed. Until Part 2 is complete, label hosted
 testing as **not data-isolated** until the separate testing database is verified.
-When Railway is retired, check the actual public site and the testing-environment
-MCP endpoint (if implemented) rather than treating this checklist as proof.
+When Railway is retired, check the actual public site and the hosted MCP endpoints
+rather than treating this checklist as proof.
 
 **References:** [Streamlit deployment](https://docs.streamlit.io/deploy/streamlit-community-cloud/deploy-your-app);
 [existing frontend configuration](../frontend/overview.md);
@@ -103,6 +127,7 @@ Tanach and Babylonian Talmud; Talmud Yerushalmi, Midrash and Mishna are planned.
 The user intends to retain the public Streamlit website and retire Railway while
 preserving a way to restore its Docker deployment. The existing Streamlit testing
 site previously pointed to production; the code now supports a separate Free test
-cluster, which must be provisioned and verified before it is called isolated. The desired MCP target is the testing environment, subject to
-technical feasibility and verification. A gated CI/CD release process is a learning
+cluster, which must be provisioned and verified before it is called isolated. The
+separate Community Cloud MCP entrypoint has local tests but still requires hosted
+verification. A gated CI/CD release process is a learning
 goal, not an existing feature.

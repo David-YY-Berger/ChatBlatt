@@ -21,16 +21,24 @@ def get_ts_readable_str(ts: str) -> str:
     return dt.strftime("%A, %B %d, %Y at %I:%M %p")
 
 def get_secret(key: str) -> str | None:
-
+    dotenv_available = load_dotenv is not None
     if load_dotenv:
         load_dotenv()
-        return os.getenv(key)
 
-    if key in st.secrets:
-        return st.secrets[key]
+    value = os.getenv(key)
+    if value is not None:
+        return value
 
+    try:
+        if key in st.secrets:
+            return st.secrets[key]
+    except FileNotFoundError:
+        if dotenv_available:
+            return None
+
+    if dotenv_available:
+        return None
     logging.error(f"Secret key {key} not found.")
-
     return None
 
 

@@ -64,7 +64,7 @@ class HiddenSymbolsUITests(unittest.TestCase):
             patch.object(app, "_render_desktop_menu"),
             patch.object(app, "_render_mobile_menu"),
         ):
-            app._build_navigation("en")
+            app._navigate("en")
 
         pages_by_key = {
             page_key: next(

@@ -1,3 +1,4 @@
+import json
 import os
 import sys
 import unittest
@@ -12,19 +13,127 @@ import research_mcp as research
 from backend.app.logic.number_validation import number_error
 from backend.app.logic.number_search_logic import NumberOccurrenceDTO, NumberSearchResult, UnitNumberRow, UnitSearchResult
 from backend.models_db.EntityObjects.EPerson import EPerson
+from backend.models_db.EntityObjects.EPlace import EPlace
+from backend.models_db.EntityObjects.ENation import ENation
+from backend.models_db.EntityObjects.ETribeOfIsrael import ETribeOfIsrael
 from backend.models_db.Enums import EntityType, RelType
+from backend.models_db.Enums import PassageType
 from backend.models_db.Rel import Rel
 from backend.models_db.SourceClasses.SourceContent import SourceContent
 from backend.models_db.SourceClasses.SourceMetadata import SourceMetadata
 from backend.models_dto.GenealogyGraphData import GenealogyEdge, GenealogyGraphData, GenealogyNode
 from backend.models_dto.PersonSelectOption import PersonSelectOption
+from backend.models_dto.PlaceSelectOption import PlaceSelectOption
+from backend.models_dto.EntitySelectOption import EntitySelectOption
+from backend.models_dto.NumberSelectOption import NumberSelectOption
 from backend.app.logic.lineage_logic import LineageGraph
 from starlette.testclient import TestClient
 from backend.db.DBFactory import DBFactory
 from backend.db.DBapiMongoDB import DBapiMongoDB
+from backend.app.SourceSearchHandler import SourceSearchHandler
+from backend_pipeline.QA.Tests.conftest import FakeDBapi
 
 
+@patch("research_mcp.get_mcp_call_log", new=Mock())
 class ResearchMcpTests(unittest.TestCase):
+    def test_find_and_get_each_visible_entity_type(self):
+        cases = (
+            ("people", EPerson, PersonSelectOption, "getPersonSelectOptions"),
+            ("places", EPlace, PlaceSelectOption, "getPlaceSelectOptions"),
+            ("nations", ENation, EntitySelectOption, "getNationSelectOptions"),
+            ("tribes", ETribeOfIsrael, EntitySelectOption, "getTribeOfIsraelSelectOptions"),
+        )
+        database = Mock()
+        database.get_rels_for_entity.return_value = []
+        database.get_entities_by_keys.return_value = []
+        with patch.object(research, "db", return_value=database):
+            for tab, entity_class, option_class, method in cases:
+                with self.subTest(tab=tab):
+                    entity = entity_class(key=tab, display_en_name="example", display_heb_name="דוגמה")
+                    getattr(database, method).return_value = [
+                        option_class(key=tab, display_en_name="example", display_heb_name="דוגמה")
+                    ]
+                    database.get_entity_by_key.return_value = entity
+                    found = research.find_entities(tab, "example")
+                    self.assertEqual([item["key"] for item in found["items"]], [tab])
+                    detail = research.get_entity(tab, tab)
+                    self.assertEqual((detail["key"], detail["name_en"], detail["name_he"]),
+                                     (tab, "example", "דוגמה"))
+                    self.assertEqual(detail["relationships"]["items"], [])
+                    self.assertIn(f"/entity_search_{tab}?id={tab}", detail["url"])
+            database.get_entity_by_key.return_value = EPlace(key="x", display_en_name="wrong type")
+            with self.assertRaises(research.InputError):
+                research.get_entity("people", "x")
+
+    def test_places_visited_both_directions_include_keys_sources_and_pagination(self):
+        person = EPerson(key="p", display_en_name="david")
+        place = EPlace(key="l", display_en_name="jerusalem")
+        people = [PersonSelectOption(key="p", display_en_name="david")]
+        places = [PlaceSelectOption(key="l", display_en_name="jerusalem")]
+        relationships = [
+            Rel(key="visit", term1="p", term2="l", rel_type=RelType.visited),
+            Rel(key="birth", term1="p", term2="l", rel_type=RelType.bornIn),
+            Rel(key="reversed", term1="l", term2="p", rel_type=RelType.visited),
+        ]
+        sources = [SourceMetadata(key=f"TN_Genesis_0_1:{i}", rel_keys={"visit"})
+                   for i in range(1, 7)]
+        database = Mock()
+        database.get_entity_by_key.side_effect = {"p": person, "l": place}.get
+        database.getPersonSelectOptions.return_value = people
+        database.getPlaceSelectOptions.return_value = places
+        database.get_rels_by_type_for_entities.return_value = relationships
+        database.get_source_metadata_filtered.return_value = sources
+        with patch.object(research, "db", return_value=database):
+            for key, tab, other in (("p", "people", "l"), ("l", "places", "p")):
+                with self.subTest(tab=tab):
+                    first = research.places_visited(key, tab, limit=1)
+                    second = research.places_visited(key, tab, offset=first["next_offset"], limit=1)
+                    self.assertEqual(first["total"], 2)
+                    self.assertEqual(first["next_offset"], 1)
+                    self.assertIsNone(second["next_offset"])
+                    rows = first["items"] + second["items"]
+                    visit = next(row for row in rows if row["relationship_type"] == "visited")
+                    self.assertEqual(visit["other"]["key"], other)
+                    self.assertEqual(visit["relationship_keys"], ["visit"])
+                    self.assertEqual(visit["source_count"], 6)
+                    self.assertTrue(visit["more_sources"])
+                    self.assertEqual([s["key"] for s in visit["sources"]],
+                                     [s.key for s in sources[:5]])
+                    self.assertTrue(visit["sources"][0]["sefaria_url"])
+            with self.assertRaises(research.InputError):
+                research.places_visited("l", "people")
+
+    def test_list_units_filters_names_and_pages(self):
+        logic = Mock()
+        logic.list_units.return_value = [("day", "יום"), ("year", "שנה"), ("days", "ימים")]
+        with patch.object(research, "db"), patch.object(research, "NumberSearchLogic", return_value=logic):
+            first = research.list_units("DAY", limit=1)
+            second = research.list_units("DAY", offset=first["next_offset"], limit=1)
+            hebrew = research.list_units("שנה")
+        self.assertEqual(first["items"], [{"unit_en": "day", "unit_he": "יום"}])
+        self.assertEqual(second["items"], [{"unit_en": "days", "unit_he": "ימים"}])
+        self.assertEqual(first["total"], 2)
+        self.assertIsNone(second["next_offset"])
+        self.assertEqual(hebrew["items"], [{"unit_en": "year", "unit_he": "שנה"}])
+
+    def test_find_entities_for_additional_source_facets(self):
+        cases = (
+            ("numbers", "getNumberSelectOptions", NumberSelectOption(
+                key="num", display_en_name="seven", entity_keys=["num", "num2"])),
+            ("animals", "getAnimalSelectOptions", EntitySelectOption(key="animal", display_en_name="lion")),
+            ("foods", "getFoodSelectOptions", EntitySelectOption(key="food", display_en_name="bread")),
+            ("plants", "getPlantSelectOptions", EntitySelectOption(key="plant", display_en_name="olive")),
+        )
+        database = Mock()
+        with patch.object(research, "db", return_value=database):
+            for tab, method, option in cases:
+                with self.subTest(tab=tab):
+                    getattr(database, method).return_value = [option]
+                    result = research.find_entities(tab, option.display_en_name)
+                    self.assertEqual(result["total"], 1)
+                    self.assertEqual(result["items"][0]["key"], option.key)
+                    self.assertNotIn("entity_keys", result["items"][0])
+
     def test_fuzzy_names_and_disambiguating_metadata(self):
         opts = [
             PersonSelectOption(key="1", display_en_name="yishay", display_heb_name="ישי", roles=["King"]),
@@ -99,6 +208,46 @@ class ResearchMcpTests(unittest.TestCase):
         self.assertEqual(result["items"][0]["sefaria_url"], "https://www.sefaria.org/Genesis.1.1")
         self.assertNotIn("content", result["items"][0])
         self.assertIn("source_search?", result["url"])
+
+    def test_source_search_filters_and_ranks_through_real_handler(self):
+        database = FakeDBapi.create()
+        person = EPerson(key="p", display_en_name="david")
+        place = EPlace(key="l", display_en_name="jerusalem")
+        rel = Rel(key="visit", term1="p", term2="l", rel_type=RelType.visited)
+        entities = {"p": person, "l": place}
+        database.get_entity_by_key = Mock(side_effect=entities.get)
+        database.get_entities_by_keys = Mock(side_effect=lambda keys: [entities[key] for key in keys])
+        database.get_rels_by_keys = Mock(return_value=[rel])
+        sources = [
+            SourceMetadata(key="TN_Genesis_0_1:1", entity_keys={"p", "l"},
+                           rel_keys={"visit"}, passage_types=[PassageType.LAW]),
+            SourceMetadata(key="TN_Genesis_0_1:2", entity_keys={"p", "l"},
+                           rel_keys={"visit"}, passage_types=[PassageType.LAW]),
+            SourceMetadata(key="TN_Genesis_0_1:3", entity_keys={"p"},
+                           rel_keys={"visit"}, passage_types=[PassageType.LAW]),
+            SourceMetadata(key="BT_Berakhot_0_2a:1", entity_keys={"p", "l"},
+                           rel_keys={"visit"}, passage_types=[PassageType.LAW]),
+        ]
+        for source in sources:
+            database.insert_source_metadata(source)
+        handler = SourceSearchHandler.__new__(SourceSearchHandler)
+        handler.db_api = database
+        handler.faiss = Mock()
+        handler.bm25 = Mock()
+        handler.faiss.search.return_value = [sources[1].key, sources[0].key]
+        handler.bm25.search.return_value = [sources[1].key, sources[0].key]
+        with patch.object(research, "db", return_value=database), \
+             patch.object(research, "SourceSearchHandler", return_value=handler):
+            kwargs = dict(text="prayer", entity_keys=["p", "l"], relationship_keys=["visit"],
+                          match_all_entities=True, source_types=["TN"], passage_types=["LAW"], limit=1)
+            first = research.search_sources(**kwargs)
+            second = research.search_sources(offset=first["next_offset"], **kwargs)
+        self.assertEqual(first["total"], 2)
+        self.assertEqual(first["items"][0]["key"], sources[1].key)
+        self.assertEqual(second["items"][0]["key"], sources[0].key)
+        self.assertIsNone(second["next_offset"])
+        self.assertIn("entity_match=all", first["url"])
+        handler.faiss.search.assert_called_with("prayer", top_k=None, lang="en")
 
     def test_number_option_expands_for_source_search_but_not_in_entity_output(self):
         option = SimpleNamespace(key="first", entity_keys=["first", "second"])
@@ -227,6 +376,7 @@ class ResearchMcpTests(unittest.TestCase):
         self.assertEqual(names, ["DEPLOYMENT_SETUP", "DB_URI", "DB_BT_USERNAME", "DB_BT_PASSWORD"])
         self.assertTrue(constructor.call_args.kwargs["ensure_indexes"])
 
+    @patch.dict(os.environ, {"DEPLOYMENT_SETUP": "railway_prod"})
     def test_protocol_errors_do_not_expose_backend_exception(self):
         app = research.mcp.streamable_http_app()
         with patch.object(research, "_enqueue_mcp_metric") as enqueue, \
@@ -250,6 +400,27 @@ class ResearchMcpTests(unittest.TestCase):
             tools = listing.json()["result"]["tools"]
             self.assertTrue(all(tool["annotations"]["readOnlyHint"] for tool in tools))
             self.assertNotIn("studied_from", {tool["name"] for tool in tools})
+            logic = Mock()
+            logic.list_units.return_value = [("day", "יום"), ("days", "ימים")]
+            with patch.object(research, "db") as database, \
+                 patch.object(research, "NumberSearchLogic", return_value=logic):
+                response = client.post("/mcp?admin=true", headers=headers, json={
+                    "jsonrpc": "2.0", "id": 7, "method": "tools/call",
+                    "params": {"name": "list_units", "arguments": {"name": "day", "limit": 1}},
+                })
+                self.assertEqual(response.status_code, 200)
+                result = response.json()["result"]
+                self.assertFalse(result["isError"])
+                payload = json.loads(result["content"][0]["text"])
+                self.assertEqual(payload["items"], [{"unit_en": "day", "unit_he": "יום"}])
+                self.assertEqual(payload["next_offset"], 1)
+                database.reset_mock()
+                invalid = client.post("/mcp?admin=true", headers=headers, json={
+                    "jsonrpc": "2.0", "id": 8, "method": "tools/call",
+                    "params": {"name": "list_units", "arguments": {"limit": 0}},
+                })
+                self.assertTrue(invalid.json()["result"]["isError"])
+                database.assert_not_called()
             with patch.object(research, "options", side_effect=RuntimeError("secret-value")):
                 admin_response = client.post("/mcp?admin=true", headers=headers, json={
                     "jsonrpc": "2.0", "id": 1, "method": "tools/call",
@@ -259,13 +430,14 @@ class ResearchMcpTests(unittest.TestCase):
             self.assertTrue(admin_response.json()["result"]["isError"])
             self.assertNotIn("secret-value", admin_response.text)
             enqueue.assert_not_called()
-            conflicting_admin_response = client.post(
-                "/mcp?admin=false&admin=true", headers=headers, json={
-                    "jsonrpc": "2.0", "id": 2, "method": "tools/call",
-                    "params": {"name": "find_entities",
-                               "arguments": {"name": "david", "entity_type": "people"}},
-                },
-            )
+            with patch.object(research, "options", side_effect=RuntimeError("secret-value")):
+                conflicting_admin_response = client.post(
+                    "/mcp?admin=false&admin=true", headers=headers, json={
+                        "jsonrpc": "2.0", "id": 2, "method": "tools/call",
+                        "params": {"name": "find_entities",
+                                   "arguments": {"name": "david", "entity_type": "people"}},
+                    },
+                )
             self.assertTrue(conflicting_admin_response.json()["result"]["isError"])
             enqueue.assert_not_called()
 

@@ -1,7 +1,7 @@
 import sys
 import unittest
 from pathlib import Path
-from unittest.mock import PropertyMock, patch
+from unittest.mock import MagicMock, PropertyMock, patch
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
@@ -9,6 +9,7 @@ sys.path.insert(0, str(ROOT / "frontend"))
 
 from streamlit.testing.v1 import AppTest
 
+from frontend.tests.helpers import query_param_values
 import metrics
 import navigation
 from pages import source_search_logic
@@ -16,18 +17,29 @@ from pages import source_search
 from backend.app.SourceSearchQuery import SourceSearchQuery
 
 
+@patch.dict("os.environ", {"DEPLOYMENT_SETUP": "railway_prod"})
+@patch("backend.monitoring.audit.get_action_log", new=MagicMock())
 class MetricsTests(unittest.TestCase):
-    def test_testing_environment_uses_browser_hostname(self):
-        for url, expected in (
-            ("https://eitz-habina-testing.streamlit.app/source_search", True),
-            ("https://eitz-habina-testing.streamlit.app.example.com/", False),
-            ("https://eitz-habina-prod.up.railway.app/", False),
-            (None, False),
+    def test_testing_environment_follows_deployment_setup(self):
+        for setup, expected in (
+            ("streamlit_testing", True),
+            ("streamlit_prod", False),
+            ("railway_prod", False),
         ):
-            with self.subTest(url=url), \
-                 patch.object(type(metrics.st.context), "url", new_callable=PropertyMock, return_value=url):
+            with self.subTest(setup=setup), patch.dict("os.environ", {"DEPLOYMENT_SETUP": setup}):
                 self.assertEqual(metrics.is_testing_environment(), expected)
 
+    def test_testing_environment_records_nothing(self):
+        app = AppTest.from_string("""
+import streamlit as st
+import metrics
+metrics.record("app_search", "en", search_type="source")
+st.write(metrics.has_pending_events())
+""")
+        for setup, expected in (("streamlit_testing", "`False`"), ("streamlit_prod", "`True`")):
+            with self.subTest(setup=setup), patch.dict("os.environ", {"DEPLOYMENT_SETUP": setup}):
+                app.run()
+                self.assertEqual(app.markdown[0].value, expected)
     def test_admin_setting_is_preserved_and_invalid_value_fails_closed(self):
         app = AppTest.from_string("""
 import streamlit as st
@@ -44,7 +56,7 @@ if st.button("record"):
         app.run()
         self.assertEqual(app.session_state["_metrics_admin"], "true")
         app.button[0].click().run()
-        self.assertEqual(app.query_params["admin"], ["true"])
+        self.assertEqual(query_param_values(app, "admin"), ["true"])
         app.button[1].click().run()
         self.assertNotIn("_metrics_events", app.session_state)
         app.query_params["admin"] = "invalid"
@@ -66,6 +78,7 @@ if st.button("record"):
         with patch.object(metrics.st, "session_state", state), \
              patch.object(source_search_logic, "flat_url_params", return_value={"q": "abc"}), \
              patch.object(source_search_logic.st, "query_params") as params:
+            params.get_all.return_value = []
             source_search_logic.sync_url_with_search()
             params.from_dict.assert_called_once_with({"q": "abc", "admin": "true"})
             self.assertEqual(state[source_search_logic.URL_SIG_KEY], (("q", "abc"),))

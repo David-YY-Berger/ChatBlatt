@@ -9,7 +9,7 @@ from backend.models_db.Enums import EntityType, RelType
 
 
 @unittest.skip("Destructive graph cleanup; use the explicit maintenance script instead")
-class TestsPopulateEntityRelGraphFromJson(DBParentClass):
+class TestsPopulateEntityRelGraphFromJson(DBParentClass, unittest.TestCase):
 
     ABRAHAM = {
         # --- scalar entity fields ---
@@ -168,10 +168,10 @@ class TestsPopulateEntityRelGraphFromJson(DBParentClass):
         #
         # # 2. Run the populator
         # from backend_pipeline.data_pipeline.populator_scripts.DBPopulateEntityRelGraph import DBPopulateEntityRelGraph
-        # populator = DBPopulateEntityRelGraph('test_populate_entities_and_rels_from_jsons')
+        # populator = DBPopulateEntityRelGraph('populate_entities_and_rels_from_jsons')
         # populator.db_api = self.db_api  # share the live connection
         # populator.setUp()
-        # populator.test_populate_entities_and_rels_from_jsons()
+        # populator.populate_entities_and_rels_from_jsons()
 
     # ------------------------------------------------------------------ #
     #  Helpers – unified snapshot assertion                               #
