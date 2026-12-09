@@ -2,14 +2,14 @@
 """
 DBPopulateEntityEnrichment - Enrich existing entities with attributes derived from passages.
 
-Two-phase workflow (inherited from DBPopulateLlmBase, driven by test_run_extraction_and_population):
+Two-phase workflow (inherited from DBPopulateLlmBase, driven by run_extraction_and_population):
   Phase 1 (_extract_all_to_json): iterate sources -> call LLM -> save JSON files.
     Each source is fully handled before moving to the next one: get content,
     call the LLM, then immediately populate/update the DB for that source.
     This ensures that if the same entity is linked to multiple sources, later
     sources in the same run already see it as enriched (Entity.has_metadata())
     and won't re-send it to the LLM.
-  Phase 2 (test_populate_from_jsons): load ALL JSON files from the output dir and
+  Phase 2 (populate_from_jsons): load ALL JSON files from the output dir and
     (re-)apply them to the DB. Since Phase 1 already persisted each source as it
     was processed, this pass is idempotent — it just confirms/re-syncs, acting as
     a safety net (e.g. useful if you only want to (re)run population from
@@ -52,15 +52,15 @@ class DBPopulateEntityEnrichment(DBPopulateLlmBase):
 
     Inherits the two-phase scaffold from DBPopulateLlmBase.
     """
-    __test__ = True  # concrete populator - re-enable pytest collection (base class opts out)
 
-    def setUp(self):
-        super().setUp()
+
+    def setup(self):
+        super().setup()
 
         # ====== SWITCH MODEL HERE ======
         # ModelConfig.set_provider(ModelProvider.GEMINI_FREE)
         # A driver script (e.g. EntityPipelineRunner) may override this per-run by setting
-        # self.model_provider on the instance BEFORE setUp() runs; running this file
+        # self.model_provider on the instance BEFORE setup() runs; running this file
         # directly is completely unaffected (falls back to GEMINI_PAID below).
         ModelConfig.set_provider(getattr(self, "model_provider", None) or ModelProvider.GEMINI_PAID)
         # ModelConfig.set_provider(ModelProvider.OPENAI)
@@ -68,7 +68,7 @@ class DBPopulateEntityEnrichment(DBPopulateLlmBase):
 
         # ====== SWITCH BOOK HERE ======
         # Same override pattern: a driver script may pre-set self.book_to_enrich on the
-        # instance before calling setUp() - getattr falls back to this hardcoded default
+        # instance before calling setup() - getattr falls back to this hardcoded default
         # otherwise.
         self.book_to_enrich = getattr(self, "book_to_enrich", Books.BERAKHOT)
         # ===============================
@@ -83,17 +83,17 @@ class DBPopulateEntityEnrichment(DBPopulateLlmBase):
 
         self.enrichment_caller = EntityEnrichmentCaller()
 
-    def tearDown(self):
+    def close(self):
         # Deletes the Gemini context-cache resource (if one was created) so its storage isn't
         # billed past the end of this run - see EntityEnrichmentCaller.close().
         self.enrichment_caller.close()
-        super().tearDown()
+        super().close()
 
     # --- DBPopulateLlmBase abstract method implementations --------------------
 
     def _get_output_dir(self) -> str:
         # Per-book dir (see Paths.get_entity_enrichment_output_dir) - keeps a run of one book's
-        # JSON/TXT output from ever being mixed with another book's leftover files (test_populate_from_jsons
+        # JSON/TXT output from ever being mixed with another book's leftover files (populate_from_jsons
         # reprocesses every *.json file sitting in this directory, not just this run's output).
         if getattr(self, "use_examples", False):
             return Paths.get_examples_output_dir("enrichment")
@@ -291,8 +291,8 @@ class DBPopulateEntityEnrichment(DBPopulateLlmBase):
 
     # --- Phase 1 override: custom source list + entity filtering --------------
 
-    def test_run(self) -> None:
-        self.test_run_extraction_and_population()
+    def run(self) -> None:
+        self.run_extraction_and_population()
 
     async def _extract_all_to_json(self) -> List[str]:
         """

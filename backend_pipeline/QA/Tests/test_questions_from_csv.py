@@ -14,6 +14,7 @@ from backend.app.SourceSearchHandler import SourceSearchHandler
 from backend.models_db.Enums import SourceType
 
 
+@unittest.skip("Live CSV report clears an output directory and accesses the application database")
 class QuerysFromCSVTests(unittest.TestCase):
 
     def setUp(self):

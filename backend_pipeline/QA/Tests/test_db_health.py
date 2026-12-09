@@ -6,10 +6,12 @@ from backend.db.Collections import Collection, CollectionObjs
 from backend_pipeline.data_pipeline.DBScriptParentClass import DBParentClass
 
 
-class DatabaseHealthTests(DBParentClass):
+@unittest.skip("Live database health checks are not isolated; do not run automatically")
+class DatabaseHealthTests(DBParentClass, unittest.TestCase):
 
-    def setUp(self):
-        super().setUp()
+    @classmethod
+    def setUpClass(cls):
+        cls.initialize_class()
 
     def tearDown(self):
         pass

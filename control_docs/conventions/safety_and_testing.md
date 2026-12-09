@@ -2,12 +2,12 @@
 
 ## Verify the selected database
 
-`DBParentClass.setUpClass` (`backend_pipeline/data_pipeline/DBScriptParentClass.py`) connects
+`DBParentClass.initialize_class` (`backend_pipeline/data_pipeline/DBScriptParentClass.py`) connects
 via `DBFactory.get_population_db_mongo()` to the target selected by `DEPLOYMENT_SETUP`.
 The code supports a separate test cluster, but actual isolation is unverified until the
 owner configures and checks it. This factory uses selected writer credentials and enables
 automatic index creation, so even a method whose body only reads can create indexes.
-Many populator `test_*` methods write persistent data or local output; inspect the exact
+Many populator operations write persistent data or local output; inspect the exact
 method and its setup before running it. The app's historically named `get_prod_db_mongo()`
 uses the selected target's reader and disables automatic index creation. Application writes
 require `EITZ_DB_READ_ONLY=false`; production writer connections also require typing
@@ -64,7 +64,7 @@ db.run_in_transaction = lambda callback: callback()   # mongomock has no real tr
 
 ## Verifying a populator before a real run
 
-1. Run its `test_print_*` / report-only method against the real DB (read-only) to confirm
+1. Run its `print_*` / report-only method against the selected DB to confirm
    pre-flight checks pass and see the resolution/plan numbers.
 2. Run the full mutating path once against a mongomock DB seeded with a copy of the real
    input, and spot-check a few non-trivial resolutions directly (by DB key, not just by name

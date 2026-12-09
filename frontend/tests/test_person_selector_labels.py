@@ -2,7 +2,7 @@ import sys
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 from streamlit.testing.v1 import AppTest
 
@@ -32,6 +32,7 @@ PEOPLE = [
 ]
 
 
+@patch("backend.monitoring.audit.get_action_log", new=MagicMock())
 class PersonSelectorLabelTests(unittest.TestCase):
     def test_entity_and_tree_labels_and_selection(self):
         handler = SimpleNamespace(get_select_options=lambda: PEOPLE)

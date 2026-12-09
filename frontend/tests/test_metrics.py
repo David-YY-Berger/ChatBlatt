@@ -1,7 +1,7 @@
 import sys
 import unittest
 from pathlib import Path
-from unittest.mock import PropertyMock, patch
+from unittest.mock import MagicMock, PropertyMock, patch
 
 ROOT = Path(__file__).resolve().parents[2]
 sys.path.insert(0, str(ROOT))
@@ -16,6 +16,8 @@ from pages import source_search
 from backend.app.SourceSearchQuery import SourceSearchQuery
 
 
+@patch.dict("os.environ", {"DEPLOYMENT_SETUP": "railway_prod"})
+@patch("backend.monitoring.audit.get_action_log", new=MagicMock())
 class MetricsTests(unittest.TestCase):
     def test_testing_environment_follows_deployment_setup(self):
         for setup, expected in (
@@ -75,6 +77,7 @@ if st.button("record"):
         with patch.object(metrics.st, "session_state", state), \
              patch.object(source_search_logic, "flat_url_params", return_value={"q": "abc"}), \
              patch.object(source_search_logic.st, "query_params") as params:
+            params.get_all.return_value = []
             source_search_logic.sync_url_with_search()
             params.from_dict.assert_called_once_with({"q": "abc", "admin": "true"})
             self.assertEqual(state[source_search_logic.URL_SIG_KEY], (("q", "abc"),))

@@ -3,20 +3,26 @@
 Source of truth: `backend_pipeline/data_pipeline/populator_scripts/*.py`,
 `backend_pipeline/data_pipeline/DBScriptParentClass.py`.
 
-All populators are unittest-style classes (`DBParentClass` base) whose `test_*` methods are
-the entry points (run via `python -m unittest <module>.<class>.<test_method>`, or by clicking
-"Run" on one in an IDE, same as any other test). `DBParentClass.setUpClass` connects via
+Populators are ordinary classes (`DBParentClass` base), not tests. Invoke a named operation
+explicitly from the repository root, for example:
+
+```powershell
+.\venv\Scripts\python.exe -m backend_pipeline.data_pipeline.populator_scripts.run_populator backend_pipeline.data_pipeline.populator_scripts.DBPrePopulateAmbiguosEntitys.DBPrePopulateAmbiguosEntitys print_prepopulation_report
+```
+
+The runner initializes the class, calls `setup()`, invokes the operation, and calls `close()`.
+Review the operation and its configuration before running it. `DBParentClass.initialize_class` connects via
 `DBFactory.get_population_db_mongo()` for the `DEPLOYMENT_SETUP` target with index
 creation enabled. It requires `EITZ_DB_READ_ONLY=false` and production confirmation — see
 `conventions/safety_and_testing.md` before running any
 of them.
 
-For steps 3–4 specifically, **don't hand-edit `setUp()` and click "Run" book-by-book** once
+For steps 3–4 specifically, **don't hand-edit `setup()` book-by-book** once
 you're past single-book testing — use `EntityPipelineRunner` (see
 `entity_pipeline_runner.md`) to drive both populators across any list of books (one book,
 all of Tanach, all of Bavli, everything) from one place, with a clear per-(book, step, stage)
 banner so it's always obvious what's currently running. It's a thin driver: every call it
-makes is one of the exact same public `test_*` methods below — no population/resolution logic
+makes is one of the exact same public operations below — no population/resolution logic
 is duplicated or reimplemented.
 
 ## Run order
@@ -61,11 +67,8 @@ not infer transitive relationships or include parent/child records. Missing enti
 and unexpected entity types cause an error rather than an incomplete report.
 
 `DBPopulateLlmBase` itself is never meant to run — its `_get_output_dir`/`_extract_from_passage`/
-`_process_json_entries` are unimplemented (`@abstractmethod`, raising `NotImplementedError`),
-but since `DBParentClass` is a `unittest.TestCase` (not a true `ABC`), nothing stops it from
-being instantiated directly. It sets `__test__ = False` so pytest-based runners won't collect
-its own `test_*` methods; each concrete subclass re-enables collection with `__test__ = True`.
-If you add a new `DBPopulateLlmBase` subclass, don't forget that line or it silently won't run.
+`_process_json_entries` are unimplemented (`@abstractmethod`, raising `NotImplementedError`).
+Use a concrete subclass to run the pipeline.
 
 ## Two-phase LLM scaffold (`DBPopulateLlmBase`)
 
@@ -74,17 +77,17 @@ If you add a new `DBPopulateLlmBase` subclass, don't forget that line or it sile
   source key with `:` → `;`). Resumable and failure-tolerant (see below).
 - **Phase 2** (`_process_json_entries`, implemented per subclass): read those JSON files
   back and write their contents to the DB.
-- `test_run_extraction_and_population` (the usual entry point) chains both phases in one
+- `run_extraction_and_population` (the usual entry point) chains both phases in one
   call and does **not** clear `_get_output_dir()` first — a re-invocation resumes rather than
-  redoing everything. Call `test_force_clear_output_dir` first if you deliberately want every
+  redoing everything. Call `force_clear_output_dir` first if you deliberately want every
   source redone (e.g. after a prompt change).
-- `test_run_extraction_only` runs phase 1 alone (no phase 2 call) — for
+- `run_extraction_only` runs phase 1 alone (no phase 2 call) — for
   `DBPopulateEntityRelGraph` this does not populate graph records, useful to generate/review
   JSON output before population. Setup can still create Mongo indexes. **Caveat:**
   `DBPopulateEntityEnrichment`'s own `_extract_all_to_json` override already writes each
   source's enrichment to the DB as part of phase 1 itself (see its module docstring), so for
-  that subclass `test_run_extraction_only` is **not** DB-write-free — it behaves the same as
-  `test_run_extraction_and_population`.
+  that subclass `run_extraction_only` is **not** DB-write-free — it behaves the same as
+  `run_extraction_and_population`.
 
 ### Which sources phase 1 iterates
 
@@ -92,27 +95,27 @@ If you add a new `DBPopulateLlmBase` subclass, don't forget that line or it sile
 debug/example source list (`get_examples_src_contents`) when no book is given — this is
 fine for ad hoc prompt debugging but **not** a real run. A subclass that always wants a
 specific book overrides `_extract_all_to_json` itself and reads an explicit instance
-attribute set in `setUp` under a `# ====== SWITCH BOOK HERE ======` comment (same pattern as
+attribute set in `setup` under a `# ====== SWITCH BOOK HERE ======` comment (same pattern as
 the model-provider switch) — see `DBPopulateEntityRelGraph.book_to_extract` and
 `DBPopulateEntityEnrichment.book_to_enrich`. Don't change the shared base's default/signature
 to thread a book through — `DBPopulateEntityEnrichment` has its own full override of
 `_extract_all_to_json` with a different signature (no `book` param) and would break.
 
 **Override hook for drivers (e.g. `EntityPipelineRunner`):** in both subclasses, the
-`setUp()` lines for `book_to_extract`/`book_to_enrich`, `max_sources_to_extract`, and the
+`setup()` lines for `book_to_extract`/`book_to_enrich`, `max_sources_to_extract`, and the
 `ModelConfig.set_provider(...)` call all read via
 `getattr(self, "<attr>", <hardcoded default>)` (or, for the provider,
 `getattr(self, "model_provider", None) or <hardcoded default>`). This means a driver can
 construct the instance, set e.g. `instance.book_to_extract = Books.EXODUS` **before** calling
-`instance.setUp()`, and that value wins — while clicking "Run" on the test directly (nothing
+`instance.setup()`, and that value wins — while running the operation without overrides (nothing
 pre-set) still gets the exact same hardcoded default as before this hook existed. This is the
 only mechanism `EntityPipelineRunner` relies on to parameterize a run (plus the optional
 `source_keys_filter` list of source keys, which restricts `_extract_all_to_json` to just those
 sources of the book - see `entity_pipeline_runner.md`); it does not (and must
-not) change what either `setUp()` does otherwise.
+not) change what either `setup()` does otherwise.
 
 Both `DBPopulateEntityRelGraph` and `DBPopulateEntityEnrichment` have an optional
-`self.max_sources_to_extract` (`setUp`, `# ====== OPTIONAL: LIMIT TO FIRST N SOURCES ======`),
+`self.max_sources_to_extract` (`setup`, `# ====== OPTIONAL: LIMIT TO FIRST N SOURCES ======`),
 hardcoded to `100` by default (set it to `None` instead — see the commented-out line right
 above it — to process the whole book) — set it to any int to cap the run to the first N
 sources of `book_to_extract`/`book_to_enrich` (book order) for a cheap/quick test before
@@ -135,14 +138,14 @@ under version control) — **one book, one subfolder**
 `Paths.get_entity_enrichment_output_dir(book_database_name)`. Don't reintroduce a fixed
 per-script constant (e.g. a single shared dir for every book) — see why below.
 
-**Gotcha:** phase 2 (`test_populate_from_jsons` / `test_populate_entities_and_rels_from_jsons`)
+**Gotcha:** phase 2 (`populate_from_jsons` / `populate_entities_and_rels_from_jsons`)
 reprocesses **every** `*.json` file sitting in `_get_output_dir()`, not just the file(s) this
 run produced. Per-book dirs prevent *cross-book* contamination (a leftover Genesis JSON file
 no longer sits in the same folder a Berakhot run reads from), but **not** staleness *within*
 the same book — if the DB is ever wiped/reset and a book is re-run, that book's output dir
 still has the old run's JSON files and phase 2 will re-apply them (resolved by key, falling
 back to `display_en_name` if the key no longer exists — see `DBPopulateEntityEnrichment
-._process_json_entries`). Clear the relevant per-book dir (`test_force_clear_output_dir`) any
+._process_json_entries`). Clear the relevant per-book dir (`force_clear_output_dir`) any
 time the DB has been reset since that book was last populated. To reset the graph, use
 `one_time_scripts/clean_entity_rel_graph.py` (drops all entities, rels and source metadata;
 preview by default). It is also called directly by `test_populate_lmm_data.remove_repopulate_graph`;
@@ -155,7 +158,7 @@ the destructive test using that helper is skipped. See
   JSON output file already exists — no LLM call — so re-running after a partial failure only
   processes what's missing.
 - A source that still fails is logged and skipped (not an aborted batch); `_extract_contents_to_json`
-  returns the failed keys, which are printed once at the end of phase 1, and `test_run_extraction_and_population`
+  returns the failed keys, which are printed once at the end of phase 1, and `run_extraction_and_population`
   prints them again as a final `REMINDER` block after phase 2's (longer) output so they aren't
   buried and are easy to find/retry (delete their output files, then re-run).
 - Transient rate-limit/server errors (HTTP 429/500/503) are retried with exponential

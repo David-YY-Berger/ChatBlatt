@@ -150,7 +150,7 @@ class MergeCandidatesTest(unittest.TestCase):
             db.get_entities_by_keys.side_effect = lambda keys: [
                 entity for entity in all_people if entity.key in keys
             ]
-            apply = DBApplyMergeDecisions("test_apply_prefix_merge_decisions")
+            apply = DBApplyMergeDecisions()
             apply.db_api = db
             apply.review_dir = review_dir
             apply.undecided_policy = mc.UNDECIDED_SKIP
@@ -160,7 +160,7 @@ class MergeCandidatesTest(unittest.TestCase):
             with patch("backend_pipeline.data_pipeline.populator_scripts.merge_scripts.DBApplyMergeDecisions.EntityMerger") as merger_class:
                 merger = merger_class.return_value
                 merger.choose_target.return_value = families[0][3][0]
-                apply.test_apply_prefix_merge_decisions()
+                apply.apply_prefix_merge_decisions()
 
             db.get_entities_by_keys.assert_called_once()
             self.assertEqual(set(db.get_entities_by_keys.call_args.args[0]), {"prefix-1", "prefix-2"})
@@ -185,11 +185,11 @@ class MergeCandidatesTest(unittest.TestCase):
                 ),
                 encoding="utf-8",
             )
-            apply = DBApplyMergeDecisions("test_apply_prefix_merge_decisions")
+            apply = DBApplyMergeDecisions()
             apply.review_dir = review_dir
 
             with self.assertRaisesRegex(ValueError, "non-prefix group"):
-                apply.test_apply_prefix_merge_decisions()
+                apply.apply_prefix_merge_decisions()
 
     def test_prefix_merge_except_dont_merge_skips_only_explicit_exceptions(self):
         from backend_pipeline.data_pipeline.populator_scripts.merge_scripts.DBApplyMergeDecisions import DBApplyMergeDecisions
@@ -216,7 +216,7 @@ class MergeCandidatesTest(unittest.TestCase):
             db.get_entities_by_keys.side_effect = lambda keys: [
                 entity for entity in people if entity.key in keys
             ]
-            apply = DBApplyMergeDecisions("test_apply_prefix_merge_except_dont_merge")
+            apply = DBApplyMergeDecisions()
             apply.db_api = db
             apply.review_dir = review_dir
             apply.undecided_policy = mc.UNDECIDED_SKIP
@@ -226,7 +226,7 @@ class MergeCandidatesTest(unittest.TestCase):
             with patch("backend_pipeline.data_pipeline.populator_scripts.merge_scripts.DBApplyMergeDecisions.EntityMerger") as merger_class:
                 merger = merger_class.return_value
                 merger.choose_target.return_value = keep_group.entities[0]
-                apply.test_apply_prefix_merge_except_dont_merge()
+                apply.apply_prefix_merge_except_dont_merge()
 
             self.assertEqual(apply.undecided_policy, mc.UNDECIDED_MERGE)
             db.get_entities_by_keys.assert_called_once()
@@ -256,12 +256,12 @@ class MergeCandidatesTest(unittest.TestCase):
                 db.get_entities_by_type.return_value = people
                 db.get_entities_by_keys.side_effect = lambda keys: [p for p in people if p.key in keys]
                 db.get_rels_for_entities.return_value = rels
-                identify = DBIdentifyPersonMergeCandidates("test_identify_close_spelling_matches")
+                identify = DBIdentifyPersonMergeCandidates()
                 identify.db_api = db
                 identify.output_dir = output_dir
                 identify.max_entities_to_check = None
                 identify.max_entities_per_file = 100
-                identify.test_identify_close_spelling_matches()
+                identify.identify_close_spelling_matches()
 
                 confidence = (Path(output_dir) / "close_spelling_matches" /
                               "confidence_person_close_spelling_matches.md").read_text(encoding="utf-8")
@@ -288,9 +288,9 @@ class MergeCandidatesTest(unittest.TestCase):
         from backend_pipeline.data_pipeline.populator_scripts.merge_scripts.DBIdentifyPersonMergeCandidates import DBIdentifyPersonMergeCandidates
 
         cases = [
-            (mc.KIND_SAME_NAME, "test_identify_same_name_matches", "same_name_matches",
+            (mc.KIND_SAME_NAME, "identify_same_name_matches", "same_name_matches",
              "person_same_name_matches", ["Joash", "joash"], "joash"),
-            (mc.KIND_CLOSE_SPELLING, "test_identify_close_spelling_matches", "close_spelling_matches",
+            (mc.KIND_CLOSE_SPELLING, "identify_close_spelling_matches", "close_spelling_matches",
              "person_close_spelling_matches", ["Yishai", "Ishey"], "ishey"),
         ]
         for kind, identify_method, folder, prefix, names, final_name in cases:
@@ -300,7 +300,7 @@ class MergeCandidatesTest(unittest.TestCase):
                 db.get_entities_by_type.return_value = people
                 db.get_entities_by_keys.side_effect = lambda keys: [p for p in people if p.key in keys]
                 db.get_rels_for_entities.return_value = []
-                identify = DBIdentifyPersonMergeCandidates(identify_method)
+                identify = DBIdentifyPersonMergeCandidates()
                 identify.db_api = db
                 identify.output_dir = output_dir
                 identify.max_entities_to_check = None
@@ -326,7 +326,7 @@ class MergeCandidatesTest(unittest.TestCase):
                 self.assertEqual(mc.parse_confidence_file(confidence.read_text(encoding="utf-8"))[0]["decision"],
                                  "merge")
 
-                apply = DBApplyMergeDecisions("test_apply_merge_decisions")
+                apply = DBApplyMergeDecisions()
                 apply.db_api = db
                 apply.review_dir = output_dir
                 apply.undecided_policy = mc.UNDECIDED_SKIP
@@ -335,7 +335,7 @@ class MergeCandidatesTest(unittest.TestCase):
                 with patch("backend_pipeline.data_pipeline.populator_scripts.merge_scripts.DBApplyMergeDecisions.EntityMerger") as merger_class:
                     merger = merger_class.return_value
                     merger.choose_target.return_value = people[1]
-                    apply.test_apply_merge_decisions()
+                    apply.apply_merge_decisions()
                     merger.choose_target.assert_called_once_with(people, final_name)
                     merger.merge_into_target.assert_called_once_with(people[1], [people[0]], final_name)
 
@@ -343,8 +343,8 @@ class MergeCandidatesTest(unittest.TestCase):
         from backend_pipeline.data_pipeline.populator_scripts.merge_scripts.DBApplyMergeDecisions import DBApplyMergeDecisions
 
         families = [
-            (mc.KIND_SAME_NAME, "test_apply_same_name_merge_decisions", ["Joash", "joash"]),
-            (mc.KIND_CLOSE_SPELLING, "test_apply_close_spelling_merge_decisions", ["Hana", "Hannah"]),
+            (mc.KIND_SAME_NAME, "apply_same_name_merge_decisions", ["Joash", "joash"]),
+            (mc.KIND_CLOSE_SPELLING, "apply_close_spelling_merge_decisions", ["Hana", "Hannah"]),
         ]
         with TemporaryDirectory() as review_dir:
             for kind, _, names in families:
@@ -356,7 +356,7 @@ class MergeCandidatesTest(unittest.TestCase):
                 path.write_text(mc.render_confidence_file(kind, mc.rate_groups(groups, {}),
                                 {groups[0].id: "merge"}, include_decisions=True), encoding="utf-8")
             for kind, method, _ in families:
-                apply = DBApplyMergeDecisions(method)
+                apply = DBApplyMergeDecisions()
                 apply.review_dir = review_dir
                 with patch.object(apply, "_apply_groups") as apply_groups:
                     getattr(apply, method)()
@@ -493,7 +493,7 @@ class MergeCandidatesTest(unittest.TestCase):
                 del self.entities[key]
 
         db = FakeDB()
-        apply = DBApplyMergeDecisions("test_apply_merge_decisions")
+        apply = DBApplyMergeDecisions()
         apply.db_api = db
         apply.dry_run = False
         return apply, db, {"id": "same_name:joash", "keys": ["1", "2"], "decision": "merge"}

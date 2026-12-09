@@ -31,27 +31,18 @@ class DBPopulateLlmBase(DBParentClass):
       _extract_from_passage()  → call the appropriate LLM agent for one passage
       _process_json_entries()  → parse JSON entries and write results to the DB
 
-    Typical subclass setUp pattern:
-        def setUp(self):
-            super().setUp()
+    Typical subclass setup pattern:
+        def setup(self):
+            super().setup()
             ModelConfig.set_provider(ModelProvider.GEMINI_FREE)
             self.my_caller = MyCaller()
     """
 
-    # NOT a true ABC (DBParentClass -> unittest.TestCase, and ABCMeta/TestCase metaclasses
-    # don't mix cleanly) - @abstractmethod below is enforced by NotImplementedError in the
-    # method bodies, not by the interpreter blocking instantiation. __test__ = False tells
-    # pytest-based runners not to collect/run this class's own test_* methods directly
-    # (only a concrete subclass like DBPopulateEntityRelGraph should ever be run) - without
-    # it, a directory/file-level test discovery could run e.g. test_run_extraction_and_population
-    # on THIS class, hitting these un-overridden stubs with a confusing low-level error.
-    __test__ = False
+    def setup(self):
+        super().setup()
 
-    def setUp(self):
-        super().setUp()
-
-    def tearDown(self):
-        super().tearDown()
+    def close(self):
+        super().close()
 
     # ─── Abstract interface ────────────────────────────────────────────────────
 
@@ -82,7 +73,7 @@ class DBPopulateLlmBase(DBParentClass):
     # ─── Phase 1: LLM extraction → JSON files ─────────────────────────────────
 
 
-    def test_run_extraction_and_population(self) -> None:
+    def run_extraction_and_population(self) -> None:
         """
         Entry point: run LLM extraction for all sources (phase 1, written to JSON/TXT
         files under _get_output_dir()), then load those JSON files back and populate
@@ -91,12 +82,12 @@ class DBPopulateLlmBase(DBParentClass):
         The output dir is NOT cleared first: a source whose JSON file already exists
         is skipped (no LLM call) - see _extract_contents_to_json - so a run that was
         interrupted (e.g. by exhausted rate-limit retries) can simply be re-invoked to
-        pick up where it left off. Call test_force_clear_output_dir() first if you
+        pick up where it left off. Call force_clear_output_dir() first if you
         deliberately want to redo every source from scratch (e.g. after a prompt change).
         """
         OsFunctions.create_dir_if_not_exists(self._get_output_dir())
         failed_keys = asyncio.run(self._extract_all_to_json())
-        self.test_populate_from_jsons()
+        self.populate_from_jsons()
 
         # Phase 2's own (much longer) output buries phase 1's failed-extraction summary -
         # repeat it here so it's the last thing printed and easy to spot/act on.
@@ -106,18 +97,18 @@ class DBPopulateLlmBase(DBParentClass):
                   f"just these): {failed_keys}")
             print(f"{'='*60}")
 
-    def test_run_extraction_only(self) -> None:
+    def run_extraction_only(self) -> None:
         """
         Entry point: run phase 1 (LLM extraction -> JSON/TXT files) WITHOUT phase 2 - no DB
         writes from this call itself. Useful to generate (or resume generating) a whole run's
         JSON output - e.g. every book of Tanach/Bavli - so it can be spot-checked before ever
-        touching the real DB; call test_populate_from_jsons() (or the subclass's own richer
+        touching the real DB; call populate_from_jsons() (or the subclass's own richer
         phase-2 entry point) separately afterwards once you're satisfied.
 
         CAVEAT for DBPopulateEntityEnrichment specifically: its _extract_all_to_json override
         already writes each source's enrichment to the DB as part of phase 1 itself (see that
         class's docstring) - for that subclass this call is NOT DB-write-free, it's equivalent
-        to test_run_extraction_and_population. True no-DB-write extraction-only is only
+        to run_extraction_and_population. True no-DB-write extraction-only is only
         meaningful for DBPopulateEntityRelGraph.
         """
         OsFunctions.create_dir_if_not_exists(self._get_output_dir())
@@ -128,11 +119,11 @@ class DBPopulateLlmBase(DBParentClass):
                   f"just these): {failed_keys}")
             print(f"{'='*60}")
 
-    def test_force_clear_output_dir(self) -> None:
+    def force_clear_output_dir(self) -> None:
         """Deliberately wipe _get_output_dir() - use before a run that must redo every source."""
         OsFunctions.clear_create_directory(self._get_output_dir())
 
-    def test_print_examples_src_contents_to_html(self) -> None:
+    def print_examples_src_contents_to_html(self) -> None:
         """Print example source contents to HTML and TXT files for inspection."""
         output_dir = os.path.join(Paths.TESTS_DIR, "source_content_examples")
         OsFunctions.clear_create_directory(output_dir)
@@ -259,7 +250,7 @@ class DBPopulateLlmBase(DBParentClass):
         can be investigated/retried (e.g. by deleting their output files and re-running).
 
         Returns the list of source keys that failed extraction, so the caller
-        (test_run_extraction_and_population) can re-print them after phase 2's output.
+        (run_extraction_and_population) can re-print them after phase 2's output.
         """
         total_cost_usd = 0.0
         total_tokens = total_input_tokens = total_output_tokens = 0
@@ -317,7 +308,7 @@ class DBPopulateLlmBase(DBParentClass):
 
     # ─── Phase 2: JSON files → DB ─────────────────────────────────────────────
 
-    def test_populate_from_jsons(self) -> None:
+    def populate_from_jsons(self) -> None:
         """Entry point: load JSON files from output dir and populate the DB."""
         dir_path = self._get_output_dir()
         # dir_path = Paths.TEST_DATA_BEREISHIT_METADATA_DIR

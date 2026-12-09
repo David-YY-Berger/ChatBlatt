@@ -1,6 +1,4 @@
-import unittest
 import json
-import time
 from pathlib import Path
 
 from backend.db.DBFactory import DBFactory
@@ -8,15 +6,15 @@ from backend.file_utils import OsFunctions
 from backend.common import Paths
 
 
-class DBParentClass(unittest.TestCase):
+class DBParentClass:
     """Parent class providing db access and query loading."""
 
     db_api = None  # class-level attribute if needed
     queries = None
 
     @classmethod
-    def setUpClass(cls):
-        """Runs once before all tests to load queries and db."""
+    def initialize_class(cls):
+        """Connect to the selected population database and load queries."""
         cls.db_api = DBFactory.get_population_db_mongo()
         cls.queries = cls._load_all_queries(
             Paths.QA_MONGO_QUERIES,
@@ -45,13 +43,9 @@ class DBParentClass(unittest.TestCase):
             raise ValueError(f"Query '{name}' not found in queries.json")
         return self.queries[name]
 
-    def setUp(self):
-        """Runs before every test."""
-        self._start_time = time.time()  # record start time
-        print(f"\nRunning test: {self._testMethodName}")
+    def setup(self):
+        """Prepare an individual population operation."""
 
-    def tearDown(self):
-        """Runs after every test."""
-        elapsed = time.time() - self._start_time
-        print(f"Test {self._testMethodName} finished in {elapsed:.3f} seconds")
+    def close(self):
+        """Disconnect the population database."""
         self.db_api.disconnect()

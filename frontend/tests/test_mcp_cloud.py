@@ -39,8 +39,10 @@ from unittest.mock import patch
 from starlette.testclient import TestClient
 import research_mcp
 from mcp_cloud.app import app
+from backend.monitoring import config
 
-with patch.object(research_mcp, "db"), patch.object(research_mcp, "options", return_value=[]):
+with patch.object(config, "redis_url", return_value=None), \
+     patch.object(research_mcp, "db"), patch.object(research_mcp, "options", return_value=[]):
     with TestClient(app, base_url="http://127.0.0.1:8501") as client:
         response = client.post("/", headers={"Accept": "application/json, text/event-stream"}, json={
             "jsonrpc": "2.0", "id": 1, "method": "tools/call",
@@ -79,9 +81,24 @@ with patch.object(research_mcp, "db"), patch.object(research_mcp, "options", ret
                     "EITZ_DB_READ_ONLY": "true",
                     "GA4_API_SECRET": "",
                 })
+                bootstrap = """
+import runpy
+import sys
+from backend.monitoring import config
+from backend.db.DBFactory import DBFactory
+
+def no_database():
+    raise RuntimeError("Database access disabled in this test")
+
+config.redis_url = lambda setup=None: None
+DBFactory.get_prod_db_mongo = staticmethod(no_database)
+DBFactory.get_population_db_mongo = staticmethod(no_database)
+sys.argv = ["streamlit", *sys.argv[1:]]
+runpy.run_module("streamlit", run_name="__main__")
+"""
                 with tempfile.TemporaryFile(mode="w+t", encoding="utf-8") as output:
                     process = subprocess.Popen(
-                        [sys.executable, "-m", "streamlit", "run", str(ENTRYPOINT),
+                        [sys.executable, "-c", bootstrap, "run", str(ENTRYPOINT),
                          "--server.address=127.0.0.1", f"--server.port={port}",
                          "--server.headless=true"],
                         cwd=ROOT, env=env, stdout=output, stderr=subprocess.STDOUT,

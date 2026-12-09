@@ -69,7 +69,7 @@ class RerunMissingSourcesRunner(EntityPipelineRunner):
     def _ensure_db(self) -> None:
         cls = DBPopulateEntityRelGraph
         if cls not in self._initialized_classes:
-            cls.setUpClass()
+            cls.initialize_class()
             self._initialized_classes.append(cls)
 
     def _existing_file_stems(self) -> Set[str]:

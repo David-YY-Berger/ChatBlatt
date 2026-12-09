@@ -1,10 +1,12 @@
 # Testing map and safety
 
-Tests are mixed with operational scripts. **Do not run repository-wide pytest or unittest
-discovery against this checkout without first auditing collection and setup.** A separate
-test target is supported but must be configured and verified; see
+Populators are ordinary classes and are not test cases. The live database health checks,
+CSV report, and destructive graph population test are skipped during normal discovery.
+A separate test target is supported but must be configured and verified; see
 [`../conventions/safety_and_testing.md`](../conventions/safety_and_testing.md).
-Inspect a selected test's setup, imports and side effects even when its filename says `test`.
+Run CI on disposable, isolated runners without production credentials or network access to
+production. Some integration tests start local subprocesses and servers. Review new tests
+and workflow changes; test names and skip decorators are not a security boundary.
 
 ## Choosing a test
 
@@ -15,9 +17,9 @@ Inspect a selected test's setup, imports and side effects even when its filename
 | Sorting | `backend_pipeline/QA/Tests/test_source_sorting.py` | Exercises source section ordering, including fake collection examples. |
 | Graph validation and maintenance | `test_entity_relationship_validations.py`, `test_citation_number_cleanup.py`, `test_delete_entity_cascade.py`, `test_remove_entity_family_relationships.py`, report and index tests in `backend_pipeline/QA/Tests/` | Targeted tests use in-memory data or mocks. They do not prove real Mongo transaction, permissions or query behavior. |
 | Merge candidates | `backend_pipeline/data_pipeline/populator_scripts/merge_scripts/test_merge_candidates.py` | DB-free candidate finding, rendering and parsing tests; distinct from the DB-connected identify/apply populators. |
-| Live DB health | `backend_pipeline/QA/Tests/test_db_health.py` | Inherits `DBParentClass`: population credentials, automatic index creation, and live DB. `test_basic_functions_with_db` inserts, updates and deletes a real document. Counts and statistics are corpus-dependent. |
-| Graph population | `backend_pipeline/QA/Tests/test_populate_lmm_data.py` and `populator_scripts/` | Operational, not isolated tests. `test_populate_graph` is skipped: its body would drop **all** graph entities, relationships and source metadata, and its repopulation code is commented out. |
-| CSV questions | `backend_pipeline/QA/Tests/test_questions_from_csv.py` | Connects to the app DB and its setup clears/recreates the configured question output directory before producing HTML. Treat as a live/local-file operation. |
+| Live DB health | `backend_pipeline/QA/Tests/test_db_health.py` | Skipped: population credentials and automatic index creation; the basic-functions check also inserts, updates and deletes a live document. |
+| Graph population | `backend_pipeline/QA/Tests/test_populate_lmm_data.py` | Skipped: its body would drop **all** graph entities, relationships and source metadata. Populators themselves are explicit operations, not tests. |
+| CSV questions | `backend_pipeline/QA/Tests/test_questions_from_csv.py` | Skipped: setup clears/recreates the question output directory and connects to the app DB. |
 
 `backend_pipeline/QA/Tests/conftest.py` defines a small list-backed `FakeCollection` and
 `FakeDBapi`; its module docstring mentions mongomock, but these helpers are custom fakes.

@@ -59,17 +59,16 @@ def _lookup_rel_type(rel_field_name: str) -> Optional[RelType]:
 
 
 class DBPopulateEntityRelGraph(DBPopulateLlmBase):
-    __test__ = True  # concrete populator - re-enable pytest collection (base class opts out)
 
-    def setUp(self):
-        """Runs before every test to set up directories and lazy init Faiss."""
-        super().setUp()  # call parent setup first
+
+    def setup(self):
+        """Prepare the graph population operation."""
+        super().setup()  # call parent setup first
 
         # ====== SWITCH MODEL HERE ======
-        # Uncomment ONE of these lines to choose your model (used when running this test
-        # directly, e.g. via PyCharm's test runner). A driver script (e.g.
+        # Uncomment ONE of these lines to choose your model for a direct operation. A driver script (e.g.
         # EntityPipelineRunner) may override this per-run by setting self.model_provider
-        # on the instance BEFORE setUp() runs - getattr below picks that up automatically;
+        # on the instance BEFORE setup() runs - getattr below picks that up automatically;
         # running this file directly is completely unaffected.
 
         # Standard modes (no extended thinking):
@@ -85,7 +84,7 @@ class DBPopulateEntityRelGraph(DBPopulateLlmBase):
         # ====== PARAMS ======
         # Same override pattern as the model above: a driver script may pre-set
         # self.book_to_extract / self.max_sources_to_extract on the instance before
-        # calling setUp() - getattr falls back to these hardcoded defaults otherwise.
+        # calling setup() - getattr falls back to these hardcoded defaults otherwise.
         self.book_to_extract = getattr(self, "book_to_extract", Books.BERAKHOT)
         # Leave as None to process the whole book.
         # self.max_sources_to_extract: Optional[int] = None
@@ -95,11 +94,11 @@ class DBPopulateEntityRelGraph(DBPopulateLlmBase):
         self.pydantic_caller = EntityRelGraphCaller()
         self.person_disambiguator = PersonDisambiguator(self.db_api)
 
-    def tearDown(self):
+    def close(self):
         # Deletes the Gemini context-cache resource (if one was created) so its storage isn't
         # billed past the end of this run - see EntityRelGraphCaller.close().
         self.pydantic_caller.close()
-        super().tearDown()
+        super().close()
 
     # ─── DBPopulateLlmBase abstract method implementations ────────────────────
 
@@ -132,11 +131,11 @@ class DBPopulateEntityRelGraph(DBPopulateLlmBase):
 
     # ─── Entry points ─────────────────────────────────────────────────────────
 
-    def test_async_run(self):
+    def async_run(self):
         """Run LLM extraction for all sources → saves JSON files."""
-        self.test_run_extraction_and_population()
+        self.run_extraction_and_population()
 
-    def test_populate_entities_and_rels_from_jsons(self):
+    def populate_entities_and_rels_from_jsons(self):
         """
         Reads the LLM JSON files from a directory and writes their entities, relationships and
         source metadata to the DB - each source in its own transaction (see _process_json_entries).

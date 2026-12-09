@@ -4,7 +4,7 @@ import unittest
 from contextlib import nullcontext
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 from urllib.parse import parse_qs, urlencode, urlsplit
 
 from streamlit.testing.v1 import AppTest
@@ -23,6 +23,7 @@ from pages import source_search
 from pages.source_search_logic import current_search_url
 
 
+@patch("backend.monitoring.audit.get_action_log", new=MagicMock())
 class SourceSearchResultsTests(unittest.TestCase):
     def test_pagination_arrows_follow_language_direction(self):
         for lang, previous, following in (("en", "←", "→"), ("he", "→", "←")):
@@ -113,6 +114,7 @@ _render_results_body(st.session_state["answer"], "he")
         self.assertEqual(app.info[0].value, "תוכן המקור אינו זמין")
 
 
+@patch("backend.monitoring.audit.get_action_log", new=MagicMock())
 class SourceSearchPdfTests(unittest.TestCase):
     def test_pdf_search_parameters_are_bilingual_and_cover_active_filters(self):
         search_url = "https://example.test/source_search?" + urlencode({

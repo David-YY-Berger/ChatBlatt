@@ -2,7 +2,7 @@ import sys
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
-from unittest.mock import patch
+from unittest.mock import MagicMock, patch
 
 from streamlit.testing.v1 import AppTest
 
@@ -28,6 +28,7 @@ def _options():
     ]
 
 
+@patch("backend.monitoring.audit.get_action_log", new=MagicMock())
 class SelectorFragmentTests(unittest.TestCase):
     def test_source_selections_are_available_to_search(self):
         app = AppTest.from_string("""

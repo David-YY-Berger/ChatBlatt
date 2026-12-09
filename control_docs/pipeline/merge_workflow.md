@@ -9,11 +9,10 @@ Design details / internals: `merge_entities.md`. Paths come from `backend/common
 > preview methods inherit `DBParentClass`: their population DB connection can create
 > missing indexes even when their main operation only reads graph data.
 
-All scripts are unittest-style: run one by clicking "Run" on the `test_*` method in the IDE, or from the repo
-root with the repo venv:
+Run a named operation explicitly from the repository root:
 
 ```
-venv\Scripts\python.exe -m unittest backend_pipeline.data_pipeline.populator_scripts.merge_scripts.<Module>.<Class>.<test_method>
+venv\Scripts\python.exe -m backend_pipeline.data_pipeline.populator_scripts.run_populator backend_pipeline.data_pipeline.populator_scripts.merge_scripts.<Module>.<Class> <operation>
 ```
 
 ## Overview
@@ -27,13 +26,13 @@ venv\Scripts\python.exe -m unittest backend_pipeline.data_pipeline.populator_scr
 
 Module `DBIdentifyPersonMergeCandidates`, class `DBIdentifyPersonMergeCandidates`:
 
-| Test method | Finds | Output file |
+| Operation | Finds | Output file |
 |---|---|---|
-| `test_identify_prefix_matches` | `akiva` / `rabbi akiva` / `rav akiva` (prefixes rabbi, rabban, rebbi, rav, abba, reb, r.) - most obviously mergeable | `prefix_matches/person_prefix_matches_NNN.md` |
-| `test_identify_same_name_matches` | persons with identical display name, with all their relationships (God/Hashem-as-parent flagged) | `same_name_matches/person_same_name_matches_NNN.md` |
-| `test_identify_close_spelling_matches` | transliteration variants to review | `close_spelling_matches/person_close_spelling_matches_NNN.md` |
+| `identify_prefix_matches` | `akiva` / `rabbi akiva` / `rav akiva` (prefixes rabbi, rabban, rebbi, rav, abba, reb, r.) - most obviously mergeable | `prefix_matches/person_prefix_matches_NNN.md` |
+| `identify_same_name_matches` | persons with identical display name, with all their relationships (God/Hashem-as-parent flagged) | `same_name_matches/person_same_name_matches_NNN.md` |
+| `identify_close_spelling_matches` | transliteration variants to review | `close_spelling_matches/person_close_spelling_matches_NNN.md` |
 
-Settings (in `setUp`, or set as attributes before calling it):
+Settings (in `setup`, or set as attributes before calling it):
 - `max_entities_to_check` - default `None`: check everyone; set a number to limit starting points.
   Persons with no candidates are never written to a file.
 - `max_entities_per_file` - default 100 (a group is never split across files).
@@ -87,7 +86,7 @@ prefix confidence file on the next identify run.
 
 ## Step 3 - Apply decisions
 
-Module `DBApplyMergeDecisions`, class `DBApplyMergeDecisions`, method `test_apply_merge_decisions`. It reads
+Module `DBApplyMergeDecisions`, class `DBApplyMergeDecisions`, method `apply_merge_decisions`. It reads
 consolidated confidence decisions for all families. Legacy same-name and close-spelling chunk decisions are used
 only when their group is absent from the corresponding confidence file.
 
@@ -96,15 +95,15 @@ only when their group is absent from the corresponding confidence file.
 From the repository root, dry-run just one family:
 
 ```
-venv\Scripts\python.exe -m unittest backend_pipeline.data_pipeline.populator_scripts.merge_scripts.DBApplyMergeDecisions.DBApplyMergeDecisions.test_apply_same_name_merge_decisions
-venv\Scripts\python.exe -m unittest backend_pipeline.data_pipeline.populator_scripts.merge_scripts.DBApplyMergeDecisions.DBApplyMergeDecisions.test_apply_close_spelling_merge_decisions
+venv\Scripts\python.exe -m backend_pipeline.data_pipeline.populator_scripts.run_populator backend_pipeline.data_pipeline.populator_scripts.merge_scripts.DBApplyMergeDecisions.DBApplyMergeDecisions apply_same_name_merge_decisions
+venv\Scripts\python.exe -m backend_pipeline.data_pipeline.populator_scripts.run_populator backend_pipeline.data_pipeline.populator_scripts.merge_scripts.DBApplyMergeDecisions.DBApplyMergeDecisions apply_close_spelling_merge_decisions
 ```
 
 For a real run, back up the database, check the dry-run plan, and run the desired command in an interactive terminal:
 
 ```
-venv\Scripts\python.exe -c "import unittest; from backend_pipeline.data_pipeline.populator_scripts.merge_scripts.DBApplyMergeDecisions import DBApplyMergeDecisions; test = DBApplyMergeDecisions('test_apply_same_name_merge_decisions'); test.dry_run = False; result = unittest.TextTestRunner().run(unittest.TestSuite([test])); raise SystemExit(not result.wasSuccessful())"
-venv\Scripts\python.exe -c "import unittest; from backend_pipeline.data_pipeline.populator_scripts.merge_scripts.DBApplyMergeDecisions import DBApplyMergeDecisions; test = DBApplyMergeDecisions('test_apply_close_spelling_merge_decisions'); test.dry_run = False; result = unittest.TextTestRunner().run(unittest.TestSuite([test])); raise SystemExit(not result.wasSuccessful())"
+venv\Scripts\python.exe -m backend_pipeline.data_pipeline.populator_scripts.run_populator backend_pipeline.data_pipeline.populator_scripts.merge_scripts.DBApplyMergeDecisions.DBApplyMergeDecisions apply_same_name_merge_decisions --apply
+venv\Scripts\python.exe -m backend_pipeline.data_pipeline.populator_scripts.run_populator backend_pipeline.data_pipeline.populator_scripts.merge_scripts.DBApplyMergeDecisions.DBApplyMergeDecisions apply_close_spelling_merge_decisions --apply
 ```
 
 If different direct fathers or mothers are recorded for a selected group, the dry run reports the conflict.
@@ -122,27 +121,27 @@ and source metadata before retrying; the original group is stale once its member
 Both prefix-only methods open only `prefix_matches/confidence_person_prefix_matches.md`, reject any non-prefix group
 IDs found there, and do not read same-name or close-spelling decisions:
 
-- `test_apply_prefix_merge_decisions` uses the default `"skip"` policy: only groups ticked `merge` are selected.
-- `test_apply_prefix_merge_except_dont_merge` uses `"merge"`: all undecided groups are selected except those ticked
+- `apply_prefix_merge_decisions` uses the default `"skip"` policy: only groups ticked `merge` are selected.
+- `apply_prefix_merge_except_dont_merge` uses `"merge"`: all undecided groups are selected except those ticked
   `dont merge` or marked as conflicts. Use this only after reviewing the candidate file and ticking the exceptions.
 
 Dry-run the exception workflow from the repository root with:
 
 ```
-venv\Scripts\python.exe -m unittest backend_pipeline.data_pipeline.populator_scripts.merge_scripts.DBApplyMergeDecisions.DBApplyMergeDecisions.test_apply_prefix_merge_except_dont_merge
+venv\Scripts\python.exe -m backend_pipeline.data_pipeline.populator_scripts.run_populator backend_pipeline.data_pipeline.populator_scripts.merge_scripts.DBApplyMergeDecisions.DBApplyMergeDecisions apply_prefix_merge_except_dont_merge
 ```
 
 For a real apply, first back up the database and verify the dry-run plan, then run the same method with `dry_run=False`:
 
 ```
-venv\Scripts\python.exe -c "import unittest; from backend_pipeline.data_pipeline.populator_scripts.merge_scripts.DBApplyMergeDecisions import DBApplyMergeDecisions; test = DBApplyMergeDecisions('test_apply_prefix_merge_except_dont_merge'); test.dry_run = False; result = unittest.TextTestRunner().run(unittest.TestSuite([test])); raise SystemExit(not result.wasSuccessful())"
+venv\Scripts\python.exe -m backend_pipeline.data_pipeline.populator_scripts.run_populator backend_pipeline.data_pipeline.populator_scripts.merge_scripts.DBApplyMergeDecisions.DBApplyMergeDecisions apply_prefix_merge_except_dont_merge --apply
 ```
 
-The existing `test_apply_merge_decisions` remains the all-families entry point.
+The existing `apply_merge_decisions` remains the all-families entry point.
 
 1. **Dry run (default, `dry_run = True`)**: prints `[DRY RUN] <group>: merge [dup keys] into <target> as '<name>'`
    for every selected group. Nothing is written. Check the plan.
-2. **Real run**: set `dry_run = False` (in `setUp`, or on the instance before `setUp()`) and run again.
+2. **Real run**: set `dry_run = False` (in `setup`, or on the instance before `setup()`) and run again.
 
 Settings:
 - `undecided_policy`: `"skip"` (default - merge only groups ticked `merge`) or `"merge"` (merge every group except
@@ -163,6 +162,6 @@ Then optionally rebuild search indexes (`DBPopulateFaissAndBm25`) if entity name
 
 ## Other merge path (hand-written CSV)
 
-`DBPopulateMergeEntities.test_merge_entities` merges by **name** from `populator_scripts/entitys_to_merge/<type>_to_merge.csv`
+`DBPopulateMergeEntities.merge_entities` merges by **name** from `populator_scripts/entitys_to_merge/<type>_to_merge.csv`
 (`final_display_name,display_names_to_join,merged`). Use it for known aliases (e.g. `jacob|israel`); it skips
 ambiguous names. Details in `merge_entities.md`.

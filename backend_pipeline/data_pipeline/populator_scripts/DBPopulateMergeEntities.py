@@ -41,7 +41,7 @@ Per row (skipped entirely if already marked merged):
      leaves a half-merged entity -- re-running the script simply picks up where it left off.
   5. The row is marked merged=1 and the CSV is re-written immediately.
 
-Entry point: test_merge_entities (unittest-style, matching sibling populator scripts).
+Entry point: merge_entities.
 """
 
 import csv
@@ -67,15 +67,15 @@ _EMPTY_TALLIES = {"merged": 0, "already_merged": 0, "nothing_to_merge": 0, "ambi
 class DBPopulateMergeEntities(DBParentClass):
     """Populator script that merges duplicate entities per entitys_to_merge/<entityType>_to_merge.csv."""
 
-    def setUp(self):
-        super().setUp()
+    def setup(self):
+        super().setup()
 
-    def tearDown(self):
-        super().tearDown()
+    def close(self):
+        super().close()
 
     # ─── Entry point ───────────────────────────────────────────────────────────
 
-    def test_merge_entities(self) -> None:
+    def merge_entities(self) -> None:
         """
         For every EntityType, look for entitys_to_merge/<entityType>_to_merge.csv
         (e.g. person_to_merge.csv, place_to_merge.csv) and merge each not-yet-merged

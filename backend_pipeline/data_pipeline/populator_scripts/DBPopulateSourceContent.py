@@ -19,9 +19,9 @@ from backend.models_db.Enums import SourceContentType
 
 class DBPopulateSourceContent(DBParentClass):
 
-    def setUp(self):
-        """Runs before every test to set up directories and lazy init Faiss."""
-        super().setUp()  # call parent setup first
+    def setup(self):
+        """Prepare the source-content operation."""
+        super().setup()  # call parent setup first
 
         # sets for processing Source Content.
         self.tags_seen = set()
@@ -30,15 +30,15 @@ class DBPopulateSourceContent(DBParentClass):
         # self.logger = Logger.Logger()
         # self.logger.mute()
 
-    def tearDown(self):
-        super().tearDown()
+    def close(self):
+        super().close()
 
     ############################################ Populator Scripts ######################################################
 
-    def test_populate_BT_and_TN_to_db(self):
+    def populate_BT_and_TN_to_db(self):
         self.fetch_and_init_process_sefaria_passages(self.db_api.insert_source_content, 0)
 
-    def test_delete_all_collections(self):
+    def delete_all_collections(self):
         # dangerous! be careful
         pass
         # self.db.delete_collection(CollectionName.BT.name)
@@ -88,7 +88,7 @@ class DBPopulateSourceContent(DBParentClass):
 
     ############################################ Processing Scripts ####################################################
 
-    def test_process(self):
+    def process(self):
         functions = [
             # self.extract_tag_types,
             # self.extract_content_italics,
@@ -204,7 +204,7 @@ class DBPopulateSourceContent(DBParentClass):
 
     ############################################# One time use (upon db reset) ############################################################
 
-    def test_convert_index_from_BSON_to_JSON(self):
+    def convert_index_from_BSON_to_JSON(self):
 
         # Define paths
         # input_bson_path = r"/mongo_bson_sefaria/passage.bson"
@@ -229,7 +229,7 @@ class DBPopulateSourceContent(DBParentClass):
 
 
     ############################################## Data Clean up functions ##############################################
-    def test_remove_3rd_col_of_content(self):
+    def remove_3rd_col_of_content(self):
         # Retrieve the query template
         query = self.get_query("remove_third_content_element")
 
@@ -248,7 +248,7 @@ class DBPopulateSourceContent(DBParentClass):
             print(f"Failed to remove 3rd content element: {e}")
             return 0
 
-    def test_remove_3rd_col_of_content_test(self):
+    def remove_3rd_col_of_content_test(self):
 
         document_id = ObjectId("68a571fce3ce6b49e57bb1be")
 

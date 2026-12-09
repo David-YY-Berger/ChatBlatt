@@ -57,7 +57,7 @@ Fallback behavior below) rather than erroring.
 
 - `<Caller>(use_context_cache=True)` (default) creates the cache in `__init__` with a 1-hour
   TTL (`_CONTEXT_CACHE_TTL_SECONDS`). Each populator (`DBPopulateEntityRelGraph`,
-  `DBPopulateEntityEnrichment`) builds one caller instance per run (in `setUp`) and reuses it
+  `DBPopulateEntityEnrichment`) builds one caller instance per run (in `setup`) and reuses it
   for every source, so the cache is naturally shared across the whole run, not recreated
   per-source.
 - **Fallback behavior**: if `use_context_cache=False`, the provider isn't Gemini, or cache
@@ -74,7 +74,7 @@ Fallback behavior below) rather than erroring.
   its module docstring), a 404 there just becomes one failed source via the normal
   failed-keys/REMINDER flow, resolved by re-running (which builds a fresh instance/cache).
 - **Cleanup**: `<Caller>.close()` deletes the cache resource explicitly. Each populator's
-  `tearDown()` calls it so cache storage isn't billed past the end of a run while waiting out
+  `close()` calls it so cache storage isn't billed past the end of a run while waiting out
   its TTL. Safe to call even if no cache was ever created.
 
 ## Cost estimate

@@ -127,7 +127,7 @@ class CitationNumberTests(unittest.TestCase):
             with self.subTest(configured=configured, argv=argv):
                 db = MagicMock()
                 with patch("sys.argv", argv), \
-                     patch.object(cleanup.DBFactory, "get_prod_db_mongo", return_value=db), \
+                     patch.object(cleanup.DBFactory, "get_population_db_mongo", return_value=db), \
                      patch.object(cleanup, "clean") as clean_mock:
                     cleanup.main(configured)
                 clean_mock.assert_called_once_with(db, expected)

@@ -78,7 +78,7 @@ The database currently covers the Tanakh and the Babylonian Talmud. Expanding it
    Each candidate group receives an advisory confidence score. Pair scores start at 85% for title-prefix matches and 40% for same-name or close-spelling matches, then adjust for known person metadata (gender, non-Jewish/group flags, time period, Hebrew names, and book references) and graph context (shared or different parents and shared related entities). A group's score is its weakest pairwise score; missing values are not treated as contradictions, and groups with a role other than Tanna or Amora receive 0%. Source metadata is not compared. The scores help prioritize review—they do not establish identity or merge entities automatically. Decisions are recorded in the consolidated `confidence_person_*.md` files; the numbered chunk files contain entity details.
 8. Run additional validation and diagnostic checks:
    - `validate_entity_relationships.py` is a read-only graph check for parent-gender mismatches, contradictory family links (including sibling/parent-child and reciprocal parent-child pairs), pairs classified as both father and mother, and reciprocal `studiedFrom` links.
-   - `DBPrePopulateAmbiguosEntitys.test_validate_names` checks that pre-populated names are well-formed and appear with the exact spelling in the applicable source corpus.
+   - `DBPrePopulateAmbiguosEntitys.validate_names` checks that pre-populated names are well-formed and appear with the exact spelling in the applicable source corpus.
    - `test_db_health.py` checks source counts, empty source fields, source-key formats, and the cleanliness of English source text.
    - `check_person_to_tribe_rels.py` is a read-only diagnostic that lists links to Israelite tribes and flags unexpected relationship types.""",
         ),
@@ -161,7 +161,7 @@ EitzHabina@gmail.com""",
    לכל קבוצת מועמדים ניתן ציון ביטחון מייעץ. ציון הזוגות מתחיל ב־85% בהתאמות לפי תחילית תואר וב־40% בהתאמות של שם זהה או איות דומה, ומתעדכן לפי מטא־נתונים ידועים של האדם (מגדר, סימון כלא־יהודי או כקבוצה, תקופה, שם בעברית והפניות לספרים) וההקשר בגרף (הורים משותפים או שונים וישויות קשורות משותפות). ציון הקבוצה הוא הנמוך ביותר מבין ציוני הזוגות; מידע חסר אינו נחשב לסתירה, וקבוצה שיש בה תפקיד שאינו תנא או אמורא מקבלת ציון 0%. מטא־נתונים של המקור אינם נכללים בהשוואה. הציונים נועדו לסייע בתעדוף הבדיקה — הם אינם קובעים זהות ואינם ממזגים ישויות באופן אוטומטי. ההחלטות נשמרות בקובצי `confidence_person_*.md` המאוחדים; קובצי החלקים הממוספרים מכילים את פרטי הישויות.
 8. הרצת בדיקות אימות ואבחון נוספות:
    - `validate_entity_relationships.py` בודק את גרף הקשרים לקריאות שגויות של מגדר בקשרי הורות, קשרי משפחה סותרים (לרבות קשר בין אחים להורה־ילד או קשרי הורה־ילד הדדיים), זוג שסווג גם כאב וגם כאם, וקשרי `studiedFrom` הדדיים. הבדיקה היא לקריאה בלבד.
-   - `DBPrePopulateAmbiguosEntitys.test_validate_names` בודק ששמות שהוגדרו מראש תקינים ומופיעים באיות המדויק במאגר המקורות המתאים.
+   - `DBPrePopulateAmbiguosEntitys.validate_names` בודק ששמות שהוגדרו מראש תקינים ומופיעים באיות המדויק במאגר המקורות המתאים.
    - `test_db_health.py` בודק את מספר המקורות, שדות מקור ריקים, תבנית המפתחות ואת תקינות הטקסט האנגלי במקורות.
    - `check_person_to_tribe_rels.py` הוא כלי אבחון לקריאה בלבד, המציג קשרים לשבטי ישראל ומסמן סוגי קשרים לא צפויים.""",
         ),

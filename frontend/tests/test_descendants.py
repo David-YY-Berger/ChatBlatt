@@ -29,6 +29,8 @@ def rel(child, parent, rel_type=RelType.childOfFather, key=""):
     return Rel(key=key, term1=child, term2=parent, rel_type=rel_type)
 
 
+@patch.dict("os.environ", {"DEPLOYMENT_SETUP": "railway_prod"})
+@patch("backend.monitoring.audit.get_action_log", new=MagicMock())
 class LineageTests(unittest.TestCase):
     def setUp(self):
         self.options = [
@@ -166,7 +168,7 @@ render(lang)
             self.assertEqual(events[0]["entity_id"], "a")
             self.assertEqual(events[0]["entity_ids"], "a,d")
             app.radio[0].set_value("he").run()
-            self.assertIn("אברהם (Abraham) (2:1 בראשית", app.code[0].value)
+            self.assertIn("אברהם (Abraham) (בראשית (תורה) 2:1", app.code[0].value)
             self.assertIn("יעקב (Jacob) (לא נרשמו מקורות.)", app.code[0].value)
             self.assertEqual(len(app.session_state["_metrics_events"]), 1)
             app.radio[1].set_value("ancestors").run()
@@ -175,7 +177,7 @@ render(lang)
             app.selectbox[1].select("a").run()
             self.assertFalse(app.exception)
             self.assertTrue(app.code[0].value.startswith(
-                "דן (Dan) (לא נרשמו מקורות.) ←\nיעקב (Jacob) (2:1 בראשית"))
+                "דן (Dan) (לא נרשמו מקורות.) ←\nיעקב (Jacob) (בראשית (תורה) 2:1"))
             self.assertTrue(app.code[0].value.endswith("אברהם (Abraham)"))
             self.assertEqual(app.session_state["_metrics_events"][-1]["tree_type"], "ancestors")
             self.assertEqual(app.session_state["_metrics_events"][-1]["entity_ids"], "d,a")

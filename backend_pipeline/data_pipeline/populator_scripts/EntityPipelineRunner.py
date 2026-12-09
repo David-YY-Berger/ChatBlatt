@@ -2,12 +2,11 @@
 """
 EntityPipelineRunner - single clear place to run DBPopulateEntityRelGraph and/or
 DBPopulateEntityEnrichment across one or more books, without opening either of those files
-and editing their hardcoded setUp() params by hand.
+and editing their hardcoded setup() params by hand.
 
 This file does NOT reimplement any population/resolution logic. For every (book, step,
 stage) it drives, it builds a real instance of the existing populator class and calls one
-of its existing, already-tested public `test_*` methods - the exact same method you'd click
-"Run" on in PyCharm. This runner only adds: looping over a book list, picking which method
+of its existing public operations. This runner only adds: looping over a book list, picking which method
 to call, and printing a banner before each one so it's always obvious what's running.
 
 Quick start - see the `if __name__ == "__main__":` block at the bottom of this file for a
@@ -59,7 +58,7 @@ class Stage(Enum):
     Which part of a populator's two-phase scaffold to run for one book.
 
     EXTRACT_AND_POPULATE - both phases, chained (the normal/default case; same as clicking
-        "Run" on test_async_run / test_run). Resumable - already-extracted sources are
+        "Run" on async_run / run). Resumable - already-extracted sources are
         skipped (no LLM call), already-written entities/rels are found, not duplicated.
     EXTRACT_ONLY - phase 1 only (LLM -> JSON/TXT files), phase 2 deliberately not run.
         CAVEAT: for Step.ENTITY_ENRICHMENT this is NOT DB-write-free - that populator's
@@ -79,18 +78,18 @@ class Stage(Enum):
     CLEAR_OUTPUT_DIR = "clear_output_dir"
 
 
-# (Step, Stage) -> name of the existing public test_* method that does exactly that.
+# (Step, Stage) -> name of the existing public operation that does exactly that.
 # Every value here is a real, already-tested method on DBPopulateLlmBase or the named
 # subclass - this runner never calls private/protected methods directly.
 _STAGE_METHOD: Dict[Tuple[Step, Stage], str] = {
-    (Step.ENTITY_REL_GRAPH, Stage.EXTRACT_AND_POPULATE): "test_async_run",
-    (Step.ENTITY_REL_GRAPH, Stage.EXTRACT_ONLY): "test_run_extraction_only",
-    (Step.ENTITY_REL_GRAPH, Stage.POPULATE_ONLY): "test_populate_entities_and_rels_from_jsons",
-    (Step.ENTITY_REL_GRAPH, Stage.CLEAR_OUTPUT_DIR): "test_force_clear_output_dir",
-    (Step.ENTITY_ENRICHMENT, Stage.EXTRACT_AND_POPULATE): "test_run",
-    (Step.ENTITY_ENRICHMENT, Stage.EXTRACT_ONLY): "test_run_extraction_only",
-    (Step.ENTITY_ENRICHMENT, Stage.POPULATE_ONLY): "test_populate_from_jsons",
-    (Step.ENTITY_ENRICHMENT, Stage.CLEAR_OUTPUT_DIR): "test_force_clear_output_dir",
+    (Step.ENTITY_REL_GRAPH, Stage.EXTRACT_AND_POPULATE): "async_run",
+    (Step.ENTITY_REL_GRAPH, Stage.EXTRACT_ONLY): "run_extraction_only",
+    (Step.ENTITY_REL_GRAPH, Stage.POPULATE_ONLY): "populate_entities_and_rels_from_jsons",
+    (Step.ENTITY_REL_GRAPH, Stage.CLEAR_OUTPUT_DIR): "force_clear_output_dir",
+    (Step.ENTITY_ENRICHMENT, Stage.EXTRACT_AND_POPULATE): "run",
+    (Step.ENTITY_ENRICHMENT, Stage.EXTRACT_ONLY): "run_extraction_only",
+    (Step.ENTITY_ENRICHMENT, Stage.POPULATE_ONLY): "populate_from_jsons",
+    (Step.ENTITY_ENRICHMENT, Stage.CLEAR_OUTPUT_DIR): "force_clear_output_dir",
 }
 
 _STEP_CLASS: Dict[Step, Type[DBPopulateLlmBase]] = {
@@ -98,15 +97,15 @@ _STEP_CLASS: Dict[Step, Type[DBPopulateLlmBase]] = {
     Step.ENTITY_ENRICHMENT: DBPopulateEntityEnrichment,
 }
 
-# Instance attribute each class's setUp() reads the book override from (see the
-# getattr(self, ..., <default>) hooks added to both classes' setUp()).
+# Instance attribute each class's setup() reads the book override from (see the
+# getattr(self, ..., <default>) hooks added to both classes' setup()).
 _STEP_BOOK_ATTR: Dict[Step, str] = {
     Step.ENTITY_REL_GRAPH: "book_to_extract",
     Step.ENTITY_ENRICHMENT: "book_to_enrich",
 }
 
 # Instance attribute holding the LLM caller whose Gemini context-cache resource must be
-# closed after each run (mirrors each class's own tearDown(), minus the DB disconnect -
+# closed after each run (mirrors each class's own close(), minus the DB disconnect -
 # see EntityPipelineRunner._run_one for why that part is intentionally skipped here).
 _STEP_CALLER_ATTR: Dict[Step, str] = {
     Step.ENTITY_REL_GRAPH: "pydantic_caller",
@@ -263,10 +262,10 @@ class EntityPipelineRunner:
         self._print_banner(step, book, stage, method_name)
 
         if cls not in self._initialized_classes:
-            cls.setUpClass()
+            cls.initialize_class()
             self._initialized_classes.append(cls)
 
-        instance = cls(method_name)
+        instance = cls()
         setattr(instance, _STEP_BOOK_ATTR[step], book)
         instance.model_provider = self.model_provider
         instance.max_sources_to_extract = self.max_sources_per_book
@@ -274,11 +273,11 @@ class EntityPipelineRunner:
         instance.skip_db_writes = self.json_only
         # Optional hook (None = whole book); set by subclasses such as RerunMissingSourcesRunner.
         instance.source_keys_filter = getattr(self, "source_keys_filter", None)
-        instance.setUp()
+        instance.setup()
 
         try:
             if self.use_examples and stage in (Stage.EXTRACT_AND_POPULATE, Stage.EXTRACT_ONLY):
-                instance.test_force_clear_output_dir()
+                instance.force_clear_output_dir()
             getattr(instance, method_name)()
             self.results.append(_BookRunResult(step, book, stage, ok=True))
         except Exception as e:
@@ -287,7 +286,7 @@ class EntityPipelineRunner:
             if not continue_on_error:
                 raise
         finally:
-            # Mirrors each populator's own tearDown() EXCEPT the DB disconnect: closing the
+            # Mirrors each populator's own close() EXCEPT the DB disconnect: closing the
             # Gemini context-cache resource is cheap/safe per-instance cleanup, but
             # disconnecting the shared DB singleton here would break every subsequent
             # (book, step) in this run - see DBapiMongoDB's @singleton: once disconnected,

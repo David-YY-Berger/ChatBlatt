@@ -24,6 +24,7 @@ from backend.db.DBFactory import DBFactory
 from backend.db.DBapiMongoDB import DBapiMongoDB
 
 
+@patch("research_mcp.get_mcp_call_log", new=Mock())
 class ResearchMcpTests(unittest.TestCase):
     def test_fuzzy_names_and_disambiguating_metadata(self):
         opts = [
@@ -227,6 +228,7 @@ class ResearchMcpTests(unittest.TestCase):
         self.assertEqual(names, ["DEPLOYMENT_SETUP", "DB_URI", "DB_BT_USERNAME", "DB_BT_PASSWORD"])
         self.assertTrue(constructor.call_args.kwargs["ensure_indexes"])
 
+    @patch.dict(os.environ, {"DEPLOYMENT_SETUP": "railway_prod"})
     def test_protocol_errors_do_not_expose_backend_exception(self):
         app = research.mcp.streamable_http_app()
         with patch.object(research, "_enqueue_mcp_metric") as enqueue, \
@@ -259,13 +261,14 @@ class ResearchMcpTests(unittest.TestCase):
             self.assertTrue(admin_response.json()["result"]["isError"])
             self.assertNotIn("secret-value", admin_response.text)
             enqueue.assert_not_called()
-            conflicting_admin_response = client.post(
-                "/mcp?admin=false&admin=true", headers=headers, json={
-                    "jsonrpc": "2.0", "id": 2, "method": "tools/call",
-                    "params": {"name": "find_entities",
-                               "arguments": {"name": "david", "entity_type": "people"}},
-                },
-            )
+            with patch.object(research, "options", side_effect=RuntimeError("secret-value")):
+                conflicting_admin_response = client.post(
+                    "/mcp?admin=false&admin=true", headers=headers, json={
+                        "jsonrpc": "2.0", "id": 2, "method": "tools/call",
+                        "params": {"name": "find_entities",
+                                   "arguments": {"name": "david", "entity_type": "people"}},
+                    },
+                )
             self.assertTrue(conflicting_admin_response.json()["result"]["isError"])
             enqueue.assert_not_called()
 

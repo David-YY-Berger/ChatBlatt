@@ -7,18 +7,18 @@ from backend.bm25_api import BM25Engine
 
 class DBPopulateFaissAndBm25(DBParentClass):
 
-    def setUp(self):
-        """Runs before every test to set up directories and lazy init Faiss."""
-        super().setUp()  # call parent setup first
+    def setup(self):
+        """Prepare the index population operation."""
+        super().setup()  # call parent setup first
         self.faiss = FaissEngine.FaissEngine(dbapi=self.db_api)
         self.bm25 = BM25Engine.BM25Engine(dbapi=self.db_api)
 
-    def tearDown(self):
-        super().tearDown()
+    def close(self):
+        super().close()
 
         ############################################## Populating FAISS ###############################################
 
-    def test_populate_faiss_bm25_index(self):
+    def populate_faiss_bm25_index(self):
         self.faiss.clear_index()  # start from a totally clean FAISS index (both languages)
         self.bm25.clear_index()  # start from a totally clean BM25 index (both languages) - fully independent of FAISS
 
