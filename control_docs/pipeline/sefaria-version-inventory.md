@@ -4,23 +4,13 @@ Snapshot: 2026-12-09. Companion to [plan.md](plan.md). This is discovery, not an
 
 Each row is one exact Sefaria index; H/E codes resolve to exact version titles and license metadata below. A listed version means the versions endpoint returned it, **not** that it is complete, mutually aligned, suitable for use, or even that all its content is in the advertised language. Some community, anthology, machine-translation and other versions may cover only a few segments. Check actual text and rights before deciding. `none` means no version was returned in that language, not proof no translation exists elsewhere. Hebrew source text may contain Aramaic.
 
-Method: recursively enumerated Sefaria `/api/index` base Mishnah sedarim, Yerushalmi sedarim, Midrash primary categories (including some collections/modern works), and Kehati indexes, then called `/api/texts/versions/{index}` individually for all 217 indexes. Classified by `actualLanguage` when present, otherwise legacy `language`; Sefaria may label inconsistent languages (for example a Finnish-named Berakhot version is labeled `en`), so inspect candidates. Excluded commentary and footnote indexes from the Midrash choice table. Coverage is not checked. No version selections are final.
+Method: recursively enumerated Sefaria `/api/index` base Mishnah sedarim, Yerushalmi sedarim, Midrash primary categories, and Kehati indexes, then called `/api/texts/versions/{index}` individually for all 217 surveyed indexes. Classified by `actualLanguage` when present, otherwise legacy `language`; Sefaria may label inconsistent languages (for example a Finnish-named Berakhot version is labeled `en`), so inspect candidates. Excluded commentary and footnote indexes from the Midrash choice table. Live shape-based checks cover only the broadest candidate editions; see the [comparison](sefaria-version-comparison.md). Other catalog options remain unverified. No version selections are final.
+
+Versions by identified authors matching the owner's exclusions are removed from regular options but preserved in the exception ledger in the comparison. A cataloged alternative does not establish a real alternative at each segment. Unknown authorship is retained; inclusion is **not** verification of the creator's background.
 
 ## Midrash choices
 
-All entries are options for review, not selected works. Some are compilations or modern texts rather than classical Midrash; select intentionally. 45 of 52 have at least one version labeled Hebrew and English; seven do not. Many English versions are partial.
-
-### Halakhah
-
-| Sefaria index | Hebrew title | Hebrew versions | English versions |
-|---|---|---|---|
-| Mekhilta DeRabbi Shimon Ben Yochai | מכילתא דרבי שמעון בן יוחאי | H018 | E009, E004, E023 |
-| Mekhilta DeRabbi Yishmael | מכילתא דרבי ישמעאל | H019 | E024, E004, E025 |
-| Sifra | ספרא | H020 | E026, E004 |
-| Sifrei Bamidbar | ספרי במדבר | H021, H022 | E027, E009, E004 |
-| Sifrei Zuta | ספרי זוטא | H023 | none |
-| Sifrei Devarim | ספרי דברים | H024, H025, H026 | E028, E027, E004 |
-| Midrash Tannaim on Deuteronomy | מדרש תנאים על ספר דברים | H027 | E004 |
+All entries are options for review, not selected works. Halakhic and modern works were removed. The 42 retained indexes include collections classified as Aggadah by Sefaria; 37 have at least one version labeled Hebrew and English, five have no English-labeled version. Many English versions are partial. `Legends of the Jews`, although cataloged as Aggadah, is a modern English compilation and has been removed from the scope.
 
 ### Aggadah
 
@@ -41,7 +31,6 @@ All entries are options for review, not selected works. Some are compilations or
 | Bereshit Rabbati | בראשית רבתי | H035 | E004 |
 | Ein Yaakov | עין יעקב | H036, H037 | E062, E004 |
 | Ein Yaakov (Glick Edition) | עין יעקב (מאת שמואל צבי גליק) | H038 | E063 |
-| Legends of the Jews | אגדות היהודים | none | E064, E004 |
 | Midrash Aggadah | מדרש אגדה | H039 | E004 |
 | Midrash Lekach Tov | מדרש לקח טוב | H040 | E004 |
 | Midrash Lekach Tov on Ecclesiastes | מדרש לקח טוב על קהלת | H041 | none |
@@ -70,113 +59,112 @@ All entries are options for review, not selected works. Some are compilations or
 | Yalkut Shimoni on Nach | ילקוט שמעוני על נ"ך | H068 | E004, E009 |
 | Yalkut Shimoni on Torah | ילקוט שמעוני על התורה | H069 | E004, E033, E009 |
 
-### Modern Texts
-
-| Sefaria index | Hebrew title | Hebrew versions | English versions |
-|---|---|---|---|
-| Learning to Read Midrash | לפשוטו של מדרש | H070, H071 | E084 |
-| Sifrei Zuta; Midrashah shel Lod | ספרי זוטא; מדרשה של לוד | H072 | E004 |
-
 ## Mishnah: proposed 63 tractates
 
-All 63 have at least one version labeled Hebrew and English; completeness is unverified.
+All 63 have at least one version labeled Hebrew and English. The comparison
+reports shape-based checks for the broadest candidates; all other listed
+versions remain unverified.
 
 ### Seder Zeraim
 
 | Sefaria index | Hebrew title | Hebrew versions | English versions |
 |---|---|---|---|
-| Mishnah Berakhot | משנה ברכות | H001, H002, H003, H004 | E001, E002, E003, E004, E005, E006 |
-| Mishnah Peah | משנה פאה | H001, H002, H003, H004 | E002, E003, E004 |
-| Mishnah Demai | משנה דמאי | H001, H002, H003, H004 | E002, E003, E004 |
-| Mishnah Kilayim | משנה כלאים | H001, H002, H003, H004 | E002, E005, E004 |
-| Mishnah Sheviit | משנה שביעית | H001, H002, H003, H004 | E002, E004 |
-| Mishnah Terumot | משנה תרומות | H001, H002, H003, H004 | E002, E004, E007 |
-| Mishnah Maasrot | משנה מעשרות | H001, H002, H003, H004 | E002, E004 |
-| Mishnah Maaser Sheni | משנה מעשר שני | H001, H002, H003, H004 | E002, E004 |
-| Mishnah Challah | משנה חלה | H001, H002, H003, H004 | E002, E004 |
-| Mishnah Orlah | משנה ערלה | H001, H002, H003, H004 | E002, E008, E004 |
-| Mishnah Bikkurim | משנה ביכורים | H001, H005, H002, H003, H006, H007, H004 | E002, E004, E009 |
+| Mishnah Berakhot | משנה ברכות | H001, H002, H003, H004 | E001, E003, E004, E005, E006 |
+| Mishnah Peah | משנה פאה | H001, H002, H003, H004 | E003, E004 |
+| Mishnah Demai | משנה דמאי | H001, H002, H003, H004 | E003, E004 |
+| Mishnah Kilayim | משנה כלאים | H001, H002, H003, H004 | E005, E004 |
+| Mishnah Sheviit | משנה שביעית | H001, H002, H003, H004 | E004 |
+| Mishnah Terumot | משנה תרומות | H001, H002, H003, H004 | E004, E007 |
+| Mishnah Maasrot | משנה מעשרות | H001, H002, H003, H004 | E004 |
+| Mishnah Maaser Sheni | משנה מעשר שני | H001, H002, H003, H004 | E004 |
+| Mishnah Challah | משנה חלה | H001, H002, H003, H004 | E004 |
+| Mishnah Orlah | משנה ערלה | H001, H002, H003, H004 | E008, E004 |
+| Mishnah Bikkurim | משנה ביכורים | H001, H005, H002, H003, H006, H007, H004 | E004, E009 |
 
 ### Seder Moed
 
 | Sefaria index | Hebrew title | Hebrew versions | English versions |
 |---|---|---|---|
-| Mishnah Shabbat | משנה שבת | H001, H002, H003, H004 | E001, E002, E003, E004, E005, E006 |
-| Mishnah Eruvin | משנה עירובין | H001, H002, H003, H004 | E001, E002, E003, E005, E006, E004 |
-| Mishnah Pesachim | משנה פסחים | H001, H002, H003, H004 | E001, E002, E003, E004, E005, E006 |
-| Mishnah Shekalim | משנה שקלים | H001, H002, H003, H004 | E001, E002, E004, E006 |
-| Mishnah Yoma | משנה יומא | H001, H002, H003, H004 | E001, E002, E003, E004, E005, E006, E009 |
-| Mishnah Sukkah | משנה סוכה | H001, H002, H003, H004 | E001, E002, E003, E005, E006, E004, E010 |
-| Mishnah Beitzah | משנה ביצה | H001, H002, H003, H004 | E001, E002, E003, E004, E006 |
-| Mishnah Rosh Hashanah | משנה ראש השנה | H001, H002, H003, H004 | E001, E002, E003, E005, E004, E006 |
-| Mishnah Ta'anit | משנה תענית | H001, H002, H003, H008 | E001, E002, E011, E004, E005, E006 |
-| Mishnah Megillah | משנה מגילה | H001, H002, H003, H004 | E001, E002, E004, E006 |
-| Mishnah Moed Katan | משנה מועד קטן | H001, H002, H003, H004 | E001, E002, E005, E004, E006 |
-| Mishnah Chagigah | משנה חגיגה | H001, H002, H003, H004 | E001, E002, E003, E004, E006 |
+| Mishnah Shabbat | משנה שבת | H001, H002, H003, H004 | E001, E003, E004, E005, E006 |
+| Mishnah Eruvin | משנה עירובין | H001, H002, H003, H004 | E001, E003, E005, E006, E004 |
+| Mishnah Pesachim | משנה פסחים | H001, H002, H003, H004 | E001, E003, E004, E005, E006 |
+| Mishnah Shekalim | משנה שקלים | H001, H002, H003, H004 | E001, E004, E006 |
+| Mishnah Yoma | משנה יומא | H001, H002, H003, H004 | E001, E003, E004, E005, E006, E009 |
+| Mishnah Sukkah | משנה סוכה | H001, H002, H003, H004 | E001, E003, E005, E006, E004, E010 |
+| Mishnah Beitzah | משנה ביצה | H001, H002, H003, H004 | E001, E003, E004, E006 |
+| Mishnah Rosh Hashanah | משנה ראש השנה | H001, H002, H003, H004 | E001, E003, E005, E004, E006 |
+| Mishnah Ta'anit | משנה תענית | H001, H002, H003, H008 | E001, E011, E004, E005, E006 |
+| Mishnah Megillah | משנה מגילה | H001, H002, H003, H004 | E001, E004, E006 |
+| Mishnah Moed Katan | משנה מועד קטן | H001, H002, H003, H004 | E001, E005, E004, E006 |
+| Mishnah Chagigah | משנה חגיגה | H001, H002, H003, H004 | E001, E003, E004, E006 |
 
 ### Seder Nashim
 
 | Sefaria index | Hebrew title | Hebrew versions | English versions |
 |---|---|---|---|
-| Mishnah Yevamot | משנה יבמות | H001, H002, H003, H004 | E001, E002, E012, E004, E006 |
-| Mishnah Ketubot | משנה כתובות | H001, H002, H003, H004 | E001, E002, E004, E013, E006 |
-| Mishnah Nedarim | משנה נדרים | H001, H002, H003, H004 | E001, E002, E004, E006 |
-| Mishnah Nazir | משנה נזיר | H001, H002, H003, H004 | E001, E002, E004, E006 |
-| Mishnah Sotah | משנה סוטה | H001, H002, H003, H004 | E001, E002, E004 |
-| Mishnah Gittin | משנה גיטין | H001, H002, H003, H004 | E001, E002, E004, E013, E006 |
-| Mishnah Kiddushin | משנה קידושין | H001, H002, H003, H004 | E001, E002, E003, E004, E006 |
+| Mishnah Yevamot | משנה יבמות | H001, H002, H003, H004 | E001, E012, E004, E006 |
+| Mishnah Ketubot | משנה כתובות | H001, H002, H003, H004 | E001, E004, E013, E006 |
+| Mishnah Nedarim | משנה נדרים | H001, H002, H003, H004 | E001, E004, E006 |
+| Mishnah Nazir | משנה נזיר | H001, H002, H003, H004 | E001, E004, E006 |
+| Mishnah Sotah | משנה סוטה | H001, H002, H003, H004 | E001, E004 |
+| Mishnah Gittin | משנה גיטין | H001, H002, H003, H004 | E001, E004, E013, E006 |
+| Mishnah Kiddushin | משנה קידושין | H001, H002, H003, H004 | E001, E003, E004, E006 |
 
 ### Seder Nezikin
 
 | Sefaria index | Hebrew title | Hebrew versions | English versions |
 |---|---|---|---|
-| Mishnah Bava Kamma | משנה בבא קמא | H001, H002, H003, H004 | E001, E002, E003, E004, E006 |
-| Mishnah Bava Metzia | משנה בבא מציעא | H001, H002, H003, H004 | E001, E002, E003, E004, E006 |
-| Mishnah Bava Batra | משנה בבא בתרא | H001, H002, H003, H004 | E001, E002, E004, E006 |
-| Mishnah Sanhedrin | משנה סנהדרין | H001, H002, H003, H004 | E001, E002, E003, E004, E006 |
-| Mishnah Makkot | משנה מכות | H001, H002, H003, H004 | E001, E002, E003, E004, E006 |
-| Mishnah Shevuot | משנה שבועות | H001, H002, H003, H004 | E001, E002, E003, E004, E006 |
-| Mishnah Eduyot | משנה עדיות | H001, H002, H003, H004 | E002, E004, E006 |
-| Mishnah Avodah Zarah | משנה עבודה זרה | H001, H002, H003, H004 | E001, E002, E003, E004, E006 |
-| Pirkei Avot | משנה אבות | H002, H001, H003, H008 | E002, E003, E004, E014, E006, E015, E016, E017 |
-| Mishnah Horayot | משנה הוריות | H001, H002, H003, H004 | E001, E002, E004, E006 |
+| Mishnah Bava Kamma | משנה בבא קמא | H001, H002, H003, H004 | E001, E003, E004, E006 |
+| Mishnah Bava Metzia | משנה בבא מציעא | H001, H002, H003, H004 | E001, E003, E004, E006 |
+| Mishnah Bava Batra | משנה בבא בתרא | H001, H002, H003, H004 | E001, E004, E006 |
+| Mishnah Sanhedrin | משנה סנהדרין | H001, H002, H003, H004 | E001, E003, E004, E006 |
+| Mishnah Makkot | משנה מכות | H001, H002, H003, H004 | E001, E003, E004, E006 |
+| Mishnah Shevuot | משנה שבועות | H001, H002, H003, H004 | E001, E003, E004, E006 |
+| Mishnah Eduyot | משנה עדיות | H001, H002, H003, H004 | E004, E006 |
+| Mishnah Avodah Zarah | משנה עבודה זרה | H001, H002, H003, H004 | E001, E003, E004, E006 |
+| Pirkei Avot | משנה אבות | H002, H001, H003, H008 | E003, E004, E014, E006, E015, E016, E017 |
+| Mishnah Horayot | משנה הוריות | H001, H002, H003, H004 | E001, E004, E006 |
 
 ### Seder Kodashim
 
 | Sefaria index | Hebrew title | Hebrew versions | English versions |
 |---|---|---|---|
-| Mishnah Zevachim | משנה זבחים | H001, H002, H003, H004 | E001, E002, E004 |
-| Mishnah Menachot | משנה מנחות | H001, H002, H003, H004 | E001, E002, E004 |
-| Mishnah Chullin | משנה חולין | H001, H002, H003, H004 | E001, E002, E004, E005 |
-| Mishnah Bekhorot | משנה בכורות | H001, H002, H003, H009, H004 | E001, E002, E004 |
-| Mishnah Arakhin | משנה ערכין | H001, H002, H003, H004 | E001, E002, E004 |
-| Mishnah Temurah | משנה תמורה | H001, H002, H003, H004 | E001, E002, E004, E018 |
-| Mishnah Keritot | משנה כריתות | H001, H002, H003, H004 | E001, E002, E003, E004 |
-| Mishnah Meilah | משנה מעילה | H001, H002, H003, H004 | E001, E002, E004 |
-| Mishnah Tamid | משנה תמיד | H001, H002, H003, H004 | E001, E002, E003, E004 |
-| Mishnah Middot | משנה מדות | H001, H002, H003, H004 | E002, E004 |
-| Mishnah Kinnim | משנה קינים | H001, H002, H003, H004 | E002, E003, E004 |
+| Mishnah Zevachim | משנה זבחים | H001, H002, H003, H004 | E001, E004 |
+| Mishnah Menachot | משנה מנחות | H001, H002, H003, H004 | E001, E004 |
+| Mishnah Chullin | משנה חולין | H001, H002, H003, H004 | E001, E004, E005 |
+| Mishnah Bekhorot | משנה בכורות | H001, H002, H003, H009, H004 | E001, E004 |
+| Mishnah Arakhin | משנה ערכין | H001, H002, H003, H004 | E001, E004 |
+| Mishnah Temurah | משנה תמורה | H001, H002, H003, H004 | E001, E004, E018 |
+| Mishnah Keritot | משנה כריתות | H001, H002, H003, H004 | E001, E003, E004 |
+| Mishnah Meilah | משנה מעילה | H001, H002, H003, H004 | E001, E004 |
+| Mishnah Tamid | משנה תמיד | H001, H002, H003, H004 | E001, E003, E004 |
+| Mishnah Middot | משנה מדות | H001, H002, H003, H004 | E004 |
+| Mishnah Kinnim | משנה קינים | H001, H002, H003, H004 | E003, E004 |
 
 ### Seder Tahorot
 
 | Sefaria index | Hebrew title | Hebrew versions | English versions |
 |---|---|---|---|
-| Mishnah Kelim | משנה כלים | H001, H002, H003, H004 | E002, E004 |
-| Mishnah Oholot | משנה אהלות | H001, H002, H003, H004 | E002, E004 |
-| Mishnah Negaim | משנה נגעים | H001, H002, H003, H004 | E002, E004 |
-| Mishnah Parah | משנה פרה | H001, H002, H003, H004 | E002, E003, E004 |
-| Mishnah Tahorot | משנה טהרות | H001, H002, H003, H004 | E002, E004 |
-| Mishnah Mikvaot | משנה מקואות | H001, H002, H003, H004 | E002, E004 |
-| Mishnah Niddah | משנה נדה | H001, H002, H003, H010, H004 | E001, E002, E004 |
-| Mishnah Makhshirin | משנה מכשירין | H001, H002, H003, H004 | E002, E004 |
-| Mishnah Zavim | משנה זבים | H001, H002, H003, H004 | E002, E004 |
-| Mishnah Tevul Yom | משנה טבול יום | H001, H002, H003, H004 | E002, E004 |
-| Mishnah Yadayim | משנה ידים | H001, H002, H003, H004 | E002, E005 |
-| Mishnah Oktzin | משנה עוקצים | H001, H002, H003, H004 | E002, E003, E004 |
+| Mishnah Kelim | משנה כלים | H001, H002, H003, H004 | E004 |
+| Mishnah Oholot | משנה אהלות | H001, H002, H003, H004 | E004 |
+| Mishnah Negaim | משנה נגעים | H001, H002, H003, H004 | E004 |
+| Mishnah Parah | משנה פרה | H001, H002, H003, H004 | E003, E004 |
+| Mishnah Tahorot | משנה טהרות | H001, H002, H003, H004 | E004 |
+| Mishnah Mikvaot | משנה מקואות | H001, H002, H003, H004 | E004 |
+| Mishnah Niddah | משנה נדה | H001, H002, H003, H010, H004 | E001, E004 |
+| Mishnah Makhshirin | משנה מכשירין | H001, H002, H003, H004 | E004 |
+| Mishnah Zavim | משנה זבים | H001, H002, H003, H004 | E004 |
+| Mishnah Tevul Yom | משנה טבול יום | H001, H002, H003, H004 | E004 |
+| Mishnah Yadayim | משנה ידים | H001, H002, H003, H004 | E005 |
+| Mishnah Oktzin | משנה עוקצים | H001, H002, H003, H004 | E003, E004 |
 
 ## Yerushalmi: proposed 39 tractates
 
-All 39 have at least one version labeled source/Hebrew and English. Niddah was omitted from the translated-title endpoint, but its own versions endpoint and a sampled v3 section return Guggenheimer Hebrew and English. Completeness is unverified.
+All 39 have at least one version labeled source/Hebrew and English. Niddah
+was omitted from the translated-title endpoint, but its own versions
+endpoint and a sampled v3 section return Guggenheimer Hebrew and English.
+The comparison reports shape-based coverage for that pair; other listed
+versions remain unverified.
 
 ### Seder Zeraim
 
@@ -339,16 +327,6 @@ Codes are grouped by actual-language classification. Titles and licenses are tho
 | H015 | Venice Edition | unknown |
 | H016 | Jerusalem Talmud Sheviit temp | unknown |
 | H017 | William Davidson Edition - Hebrew | unknown |
-| H018 | Mechilta de-Rabbi Simon b. Jochai, Dr. D. Hoffman, Frankfurt 1905 | Public Domain |
-| H019 | Beeri Edition, Koren, Jerusalem, 2019 | CC-BY-NC |
-| H020 | Venice 1545 | unknown |
-| H021 | Wikisource | CC-BY-SA |
-| H022 | ספרי במדבר ט:ו | CC-BY-SA |
-| H023 | Leipzig, 1917 | Public Domain |
-| H024 | Sefaria Vocalized Edition | CC0 |
-| H025 | Sifre on Deuteronomy, ed. Dr. Louis Finkelstein. JTS, 1969 | CC-BY |
-| H026 | Sifrei Devarim, Hebrew | Public Domain |
-| H027 | Berlin, 1908 | Public Domain |
 | H028 | Midrash Rabbah -- TE | CC-BY-NC |
 | H029 | Wikisource Bereshit Rabbah | CC-BY-SA |
 | H030 | Daat Bereshit Rabbah | Public Domain |
@@ -391,16 +369,12 @@ Codes are grouped by actual-language classification. Titles and licenses are tho
 | H067 | Tanna deBei Eliyahu Zuta | Public Domain |
 | H068 | Yalkut Shimoni on Nach | unknown |
 | H069 | Torat Emet | CC-BY-NC |
-| H070 | Learning to Read Midrash, by Simi Peters, Urim 2004 Hebrew Paragraphs | Copyright: Urim |
-| H071 | Learning to Read Midrash, Hebrew edition; Trans. by Eliezer Kamon, Maggid Books, 2024 | CC-BY-NC |
-| H072 | New York, 1968 | CC-BY-NC |
 
 ### English
 
 | Code | Exact API version title | License |
 |---|---|---|
 | E001 | William Davidson Edition - English | CC-BY-NC |
-| E002 | Mishnah Yomit by Dr. Joshua Kulp | CC-BY |
 | E003 | Open Mishnah | CC-BY-SA |
 | E004 | Sefaria Community Translation | CC0 |
 | E005 | Eighteen Treatises from the Mishna | Public Domain |
@@ -421,12 +395,7 @@ Codes are grouped by actual-language classification. Titles and licenses are tho
 | E020 | Talmud Yerushalmi - Suomeksi [FI] Kalle Kannisto | unknown |
 | E021 | William Davidson Edition - English | unknown |
 | E022 | Le Talmud de Jérusalem, Moïse Schwab, 1871. converted via DeepL | unknown |
-| E023 | Lauterbach | unknown |
-| E024 | Mechilta, translated by Rabbi Shraga Silverstein | CC-BY |
 | E025 | Rabbi Mike Feuer, Jerusalem Anthology | unknown |
-| E026 | Sifra by Rabbi Shraga Silverstein | CC-BY |
-| E027 | Sifrei by Rabbi Shraga Silverstein | CC-BY |
-| E028 | Trans. by Marty Jaffee, 2015 | CC-BY-NC |
 | E029 | The Sefaria Midrash Rabbah, 2022 | CC-BY |
 | E030 | Wikisource | CC-BY-SA |
 | E031 | JTS | unknown |
@@ -462,7 +431,6 @@ Codes are grouped by actual-language classification. Titles and licenses are tho
 | E061 | Livius translation | unknown |
 | E062 | S.H. Glick. En Jacob: Agada of the Babylonian Talmud. New York, 1916-1921 | Public Domain |
 | E063 | En Jacob, translated by SH Glick, 1916 | Public Domain |
-| E064 | The Legends of the Jews by Louis Ginzberg [1909] | Public Domain |
 | E065 | Google Translate | unknown |
 | E066 | Townsend 1989 translation of Midrash Tanhuma, S. Buber Recension, edited and supplemented by R. Francis Nataf | CC-BY |
 | E067 | Midrash Tanhuma-Yelammedenu, trans. Samuel A. Berman | CC-BY |
@@ -482,5 +450,4 @@ Codes are grouped by actual-language classification. Titles and licenses are tho
 | E081 | Midrash Aggadah | unknown |
 | E082 | Sefer ha-Yashar,  trans. Edward B.M. Browne, New York, 1876 | Public Domain |
 | E083 | Sefer ha-Yashar sacred text translation | unknown |
-| E084 | Learning to Read Midrash, by Simi Peters, Urim 2004 | Copyright |
 

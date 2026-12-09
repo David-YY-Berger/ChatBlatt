@@ -213,6 +213,7 @@ class BookCategoryName(Enum):
     Nezikin = "Nezikin"
     Kodashim = "Kodashim"
     Tahorot = "Tahorot"
+    Midrash = "Midrash"
 
     @property
     def hebrew(self) -> str:
@@ -220,6 +221,7 @@ class BookCategoryName(Enum):
             "Torah": "תורה", "Neviim": "נביאים", "Ketuvim": "כתובים",
             "Zeraim": "זרעים", "Moed": "מועד", "Nashim": "נשים",
             "Nezikin": "נזיקין", "Kodashim": "קדשים", "Tahorot": "טהרות",
+            "Midrash": "מדרש",
         }[self.name]
 
 

@@ -1,11 +1,13 @@
 # Plan: Sefaria Mishnah, Yerushalmi, Midrash and parashot
 
-Status: research and proposal only, 2026-12-09. **Do not implement or populate
-until the owner selects the Midrash works, versions, commentary treatment,
-and key-migration policies below.** The accompanying
+Status: research and proposal only, updated 2026-12-09. **Do not implement or
+populate until the owner selects the Midrash works, versions, commentary
+treatment, and key-migration policies below.** The accompanying
 [`sefaria-version-inventory.md`](sefaria-version-inventory.md) is a snapshot,
 not proof that an entire version is translated or that its license permits
-redistribution. Recheck live responses before a run.
+redistribution. See the [version comparison](sefaria-version-comparison.md)
+for the research, exclusions and provisional recommendations. Recheck live
+responses before a run.
 
 ## What is proposed
 
@@ -15,9 +17,11 @@ redistribution. Recheck live responses before a run.
   including Niddah; the translated-titles endpoint omits Niddah, so it is
   not a reliable exhaustive inventory. Coverage remains unverified. The
   original-language version includes Aramaic, not exclusively Hebrew.
-* Midrash: choose from the individually listed, cataloged options in the
-  inventory. No Midrash titles have been approved yet. Include only selected
-  works and bilingual segments; expose absent/partial translations in a report.
+* Midrash: only Sefaria's `Midrash > Aggadah` works, chosen from the inventory.
+  Exclude `Midrash > Halakhah`, `Midrash > Modern Texts`, and modern
+  compilations such as `Legends of the Jews` even if categorized as Aggadah.
+  No Midrash titles have been approved yet. Include only selected works and
+  bilingual segments; expose absent/partial translations in a report.
 * Keep existing Tanakh/Bavli passage grouping. For new corpora, a "passage"
   is one lowest-level Sefaria segment (one Mishnah, one Yerushalmi segment,
   or one Midrash paragraph), not a whole chapter, sugya, halakhah, or inferred
@@ -36,17 +40,21 @@ redistribution. Recheck live responses before a run.
 ## Decisions required before implementation
 
 Owner's response on 2026-12-09: Midrash selections and translation/
-commentary preferences will be decided later. The following are choices,
-not authorizations to populate or redistribute.
+commentary preferences will be decided later. Exclude versions by authors
+with the specified Conservative, Reform, pluralistic or secular backgrounds
+when another version is actually available; retain an identified edition when
+it is the only one available in that language, and retain unknowns rather
+than guessing. This is not authorization to populate or redistribute.
 
 1. Select Midrash titles from the inventory. It includes works without English
    for transparency; those cannot satisfy the bilingual requirement unless a
    suitable English version becomes available.
 2. Select the English and Hebrew/source versions, including alternatives for
-   works with several versions. Confirm what to do with incomplete translations:
-   proposed default is **report and omit the affected segment**, never invent
-   text or silently mix editions. Preflight should report all gaps, and the
-   operator must approve a partial-coverage run.
+   works with several versions. A second version's catalog listing is not
+   proof it supplies the same segments. Retain flagged editions in the
+   exception report where needed and get explicit approval before combining
+   versions. Preflight must report gaps and provenance; do not silently
+   substitute or mix editions.
 3. Decide whether to import Hebrew Kehati commentary, and where to store it.
    The existing two-string `SourceContent` has no commentary field. Don't
    concatenate commentary to base text or claim an English Kehati translation
@@ -67,67 +75,41 @@ not authorizations to populate or redistribute.
 
 ### Selection guide
 
-The [complete inventory](sefaria-version-inventory.md) identifies every
-work separately, its Hebrew/English version codes, and the exact names and
-reported licenses behind each code. The following is a short guide to the
-choices, not a claim that the listed editions are complete:
+The [inventory](sefaria-version-inventory.md) identifies each retained
+work and its cataloged versions. The [comparison](sefaria-version-comparison.md)
+explains selection, provenance uncertainty, licenses, and coverage limitations.
+The inventory lists 42 Aggadah candidates, of which 37 have cataloged
+editions labeled both Hebrew and English. This does **not** establish that
+the versions supply every segment. Select titles individually.
 
-* **Midrash works:** the inventory has 52 named candidates, including 45
-  for which the versions API lists both Hebrew and English. Examples include
-  the ten individual Midrash Rabbah works; Midrash Tanchuma and Tanchuma
-  Buber; Pirkei DeRabbi Eliezer; Mekhilta DeRabbi Yishmael; Mekhilta DeRabbi
-  Shimon Ben Yochai; Sifra; Sifrei Bamidbar and Sifrei Devarim; Midrash
-  Tehillim; Pesikta DeRav Kahana and Pesikta Rabbati; and Yalkut Shimoni on
-  Torah and Nach. Select any individual titles from the full table, not a
-  category assumed to contain just one book. Some are compilations or modern
-  works and many English versions may have very limited coverage.
-* **Seven non-bilingual catalog candidates:** Sifrei Zuta, Midrash Lekach
-  Tov on Ecclesiastes, Midrash Lekach Tov on Ruth, Midrash Shmuel, Midrash
-  Yelamdenu (Selections from Yalkut Talmud Torah), and Sifrei Aggadah on
-  Esther had no English-labeled version; Legends of the Jews had no
-  Hebrew-labeled version. Do not select these for a strictly bilingual
-  import without discovering and validating an appropriate additional text.
-* **Mishnah Hebrew:** all 63 version lists include `Kehati Mishna; Jerusalem,
-  2016` (Copyright), `Torat Emet 357` (CC-BY-NC), `Mishnah, ed. Romm,
-  Vilna 1913` (Public Domain), and `Mishnah based on the Kaufmann manuscript,
-  edited by Dan Be'eri` (reported license varies). The Kehati *base edition*
-  and separately indexed Kehati *commentary* are distinct.
-* **Mishnah English:** `Mishnah Yomit by Dr. Joshua Kulp` is listed for all
-  63; `Sefaria Community Translation` for 62; `William Davidson Edition -
-  English` for 38; `The Mishna with Obadiah Bartenura by Rabbi Shraga
-  Silverstein` for 29; `Open Mishnah` for 24; and other named editions for
-  smaller subsets. Consult each tractate's row, not just these totals.
-  Davidson's sampled English includes explanatory Steinsaltz material;
-  decide whether an edition with integrated explanation is desired.
-* **Yerushalmi source and English:** the 39 indexes list the source edition
-  `The Jerusalem Talmud, edition by Heinrich W. Guggenheimer. Berlin, De
-  Gruyter, 1999-2015` and English `The Jerusalem Talmud, translation and
-  commentary by Heinrich W. Guggenheimer. Berlin, De Gruyter, 1999-2015`
-  (both CC-BY). `Mechon-Mamre` and `Venice Edition` are also source-language
-  options on all 39, with license `unknown`; community English is listed
-  for 18. Additional entries are in the individual rows.
-* **Midrash editions:** version choices differ substantially by work.
-  For instance, all ten Rabbah indexes list `The Sefaria Midrash Rabbah,
-  2022` and a community English version; Tanchuma and Tanchuma Buber have
-  different named English editions; Sifra and the Sifrei have their own
-  named versions. The inventory includes all returned titles, including
-  partial community or anthology editions and entries labeled machine
-  translation. Choose per work and approve any gaps.
-* **Commentary:** choose base text only, or explicitly design a separate
-  Hebrew Kehati commentary import after rights review. All 63 Kehati
-  commentary indexes have a Hebrew-labeled version and none returned an
-  English-labeled version. An English base translation, including Davidson
-  or a Bartenura-related translation, is not English Kehati. Other
-  commentaries are outside this survey and need their own index/version
-  and coverage research before selection.
-* **Gaps:** choose a strict bilingual-only import with a reviewed omissions
-  report, or separately approve a policy for missing-language records.
-  Never silently merge or substitute editions. Segment-level coverage must be
-  measured after selecting editions.
-* **Parasha and migration:** decide whether a cross-portion Tanakh passage
-  stores all portions in its key (proposed), is split into new passages, or
-  follows another reviewed convention; decide how unverified Midrash
-  structural mappings are handled; then approve migration separately.
+Preliminary consistency-oriented choices, not approved defaults:
+
+* **Mishnah Hebrew:** the public-domain `Mishnah, ed. Romm, Vilna 1913` is
+  preferable on license terms to CC-BY-NC `Torat Emet 357` if those
+  restrictions are unsuitable. The live shape audit found the same five
+  missing Bikkurim segments in both; neither is shape-complete across all 63.
+* **Mishnah English:** `Sefaria Community Translation` is CC0 and listed on
+  62, but only 39 of those indexes passed the shape-completeness check;
+  exclude it as a single-version complete default. Davidson passed for all
+  38 indexes where cataloged, but is CC-BY-NC and absent from the other 25.
+  No audited English candidate provides a complete, license-cleared version
+  across all 63 tractates.
+* **Yerushalmi:** the matched Guggenheimer source edition and English
+  translation are CC-BY and cataloged for all 39. The source passed 38/39
+  indexes; the translation passed 35/39. Their precise gaps are listed in
+  the comparison and must be reported rather than silently filled.
+* **Midrash Rabbah:** `Midrash Rabbah -- TE` (CC-BY-NC) and `The Sefaria
+  Midrash Rabbah, 2022` (CC-BY) are listed for all ten. Each passed 6/10
+  indexes and both have the same 11 shape-listed gaps across four works.
+  Confirm whether the Hebrew license is acceptable; see the comparison for
+  exact refs and the limited alternatives.
+* **Other Aggadah:** use work-specific editions after checking actual coverage,
+  editorial origin and licenses. No single identified edition covers them all.
+* **Kehati:** the base Mishnah edition is not its commentary. Commentary is
+  separately indexed in Hebrew for 63 tractates; no English-labeled Kehati
+  commentary was returned. Decide whether and how to store it.
+* **Parasha and migration:** decide cross-portion representation, unresolved
+  Midrash structural mappings, and approve a separate migration.
 
 ## API calls and exact fields
 
@@ -159,7 +141,7 @@ and each query value, and preserve repeated `version` parameters.
    `fill_in_missing_segments=0`, `return_format=default`. For example:
 
    ```text
-   GET https://www.sefaria.org/api/v3/texts/Mishnah_Berakhot.1?version=hebrew%7CTorat%20Emet%20357&version=english%7CMishnah%20Yomit%20by%20Dr.%20Joshua%20Kulp&fill_in_missing_segments=0&return_format=default
+   GET https://www.sefaria.org/api/v3/texts/Mishnah_Berakhot.1?version=hebrew%7CTorat%20Emet%20357&version=english%7CWilliam%20Davidson%20Edition%20-%20English&fill_in_missing_segments=0&return_format=default
    ```
 
    This is a tested example, **not an approved version selection**. Retrieve
@@ -175,6 +157,16 @@ and each query value, and preserve repeated `version` parameters.
    list per-segment omissions separately from fetch/parse failures. For complex
    works, enumerate named nodes explicitly and retain each full node path in
    the section/key so two named nodes cannot collide.
+   For each selected segment, inspect actual nonempty responses from every
+   cataloged non-excluded version in that language, not just the preferred
+   version, before calling an excluded edition the only available option.
+   Also query the identified excluded editions in the comparison's exception
+   ledger; report their exact segment refs, available alternatives and rights.
+   If only an excluded edition exists, preserve it as a flagged exception for
+   the owner's decision, rather than silently discarding it or mixing it into
+   another edition. Distinguish an unavailable API response from an empty
+   segment; neither a network error nor a licensing problem proves that no
+   alternative text exists.
 5. **Parasha source**: `GET /api/index/Genesis`, `/Exodus`, `/Leviticus`,
    `/Numbers`, `/Deuteronomy`. Their `alts.Parasha.nodes` supply `wholeRef`
    and primary `titles` in both languages; validate all 54 portions and

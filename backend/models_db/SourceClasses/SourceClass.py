@@ -84,6 +84,17 @@ class SourceClass(ABC):
     def get_chapter_str(self) -> str:
         return "" if self.get_chapter() == 0 else str(self.get_chapter())
 
+    def get_parasha(self) -> str:
+        parts = self.key.split("_")
+        if len(parts) != 4:
+            raise ValueError(f"Invalid source key: {self.key!r}")
+        from backend.db.data_names.Parashot import validate_parasha_component
+        component = parts[2]
+        if component.isdigit():
+            return "0"
+        validate_parasha_component(component)
+        return component
+
     def get_section(self) -> str:
         if self.key:
             return self.get_section_from_key(self.key)
@@ -97,11 +108,15 @@ class SourceClass(ABC):
         if len(parts) != 4 or not book or book.source_type != self.get_src_type():
             logger.warning("Cannot construct Sefaria URL for source key %r", self.key)
             return None
-        if book.source_type not in (SourceType.TN, SourceType.BT):
-            return None
         section = parts[3].strip().replace("–", "-").replace("—", "-")
-        pattern = (r"\d+(?::\d+)?(?:-\d+(?::\d+)?)?" if book.source_type == SourceType.TN
-                   else r"\d+[ab](?::\d+)?(?:-(?:\d+[ab]:)?\d+|-\d+[ab])?")
+        if book.source_type == SourceType.TN:
+            pattern = r"\d+(?::\d+)?(?:-\d+(?::\d+)?)?"
+        elif book.source_type == SourceType.BT:
+            pattern = r"\d+[ab](?::\d+)?(?:-(?:\d+[ab]:)?\d+|-\d+[ab])?"
+        elif book.source_type in (SourceType.MS, SourceType.JT, SourceType.MD):
+            pattern = r"\d+(?::\d+)+"
+        else:
+            return None
         if not re.fullmatch(pattern, section):
             logger.warning("Cannot construct Sefaria URL for source key %r", self.key)
             return None
@@ -118,6 +133,7 @@ class SourceClass(ABC):
             "src_type": str(self.get_src_type()),  # stringify enum
             "book": book.database_name if book else "",
             "chapter": self.get_chapter(),
+            "parasha": self.get_parasha(),
             "section": self.get_section(),
         }
 
@@ -196,8 +212,11 @@ class SourceClass(ABC):
         parts = key.split("_")
         if len(parts) < 3:
             return 0
-        else:
+        if parts[2].isdigit():
             return int(parts[2])
+        from backend.db.data_names.Parashot import validate_parasha_component
+        validate_parasha_component(parts[2])
+        return 0
 
     @staticmethod
     def get_section_from_key(key) -> str:
@@ -217,3 +236,11 @@ class SourceClass(ABC):
         section = section or "no section"
 
         return f"{src_type.name}_{book}_{chapter}_{section}"
+
+    @staticmethod
+    def get_key_from_parasha_details(src_type: SourceType, book: str, parasha: str, section: str) -> str:
+        from backend.db.data_names.Parashot import validate_parasha_component
+        validate_parasha_component(parasha)
+        if not src_type or not book or not section or "_" in book or "_" in section:
+            raise ValueError("Invalid source key components")
+        return f"{src_type.name}_{book}_{parasha}_{section}"
