@@ -4,6 +4,7 @@ from typing import Dict, Optional, Tuple
 import gridfs
 
 from backend.db.Collections import CollectionObjs, Collection
+from backend.db.DBWriteGuard import require_database_writes
 from backend.similarity_search_api.constants import KIND_FAISS, KIND_BM25
 
 # Every supported engine "kind" (see backend.similarity_search_api.constants)
@@ -49,6 +50,7 @@ class SimilarityIndexMongoMixin:
         return index_template.format(lang=lang), metadata_template.format(lang=lang)
 
     def save_similarity_index(self, kind: str, index_bytes: bytes, metadata_bytes: bytes, lang: str = "en") -> None:
+        require_database_writes()
         fs = self._get_similarity_gridfs(kind)
         index_filename, metadata_filename = self._similarity_filenames(kind, lang)
 
@@ -74,6 +76,7 @@ class SimilarityIndexMongoMixin:
         return index_file.read(), metadata_file.read()
 
     def clear_similarity_index(self, kind: str, lang: str = "en") -> None:
+        require_database_writes()
         """Remove the persisted index/metadata files for (kind, lang) from GridFS."""
         fs = self._get_similarity_gridfs(kind)
         index_filename, metadata_filename = self._similarity_filenames(kind, lang)

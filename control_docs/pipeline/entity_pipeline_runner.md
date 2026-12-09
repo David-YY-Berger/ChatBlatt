@@ -127,6 +127,6 @@ immediately on the first failure) — a `setUp()`-level failure (e.g. a bad/miss
 always stops the run regardless of this flag, since it would just repeat for every remaining
 book.
 
-Per `conventions/safety_and_testing.md`, there is no separate test DB. Stage setup can
-create indexes, and population stages write real records. Review the selected stage,
+Per `conventions/safety_and_testing.md`, verify the selected DB and its isolation. Stage
+setup can create indexes, and population stages write records. Review the selected stage,
 output directories and enrichment caveat before running.

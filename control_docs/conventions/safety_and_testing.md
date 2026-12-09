@@ -1,14 +1,17 @@
 # Safety & Testing
 
-## There is no separate test database
+## Verify the selected database
 
 `DBParentClass.setUpClass` (`backend_pipeline/data_pipeline/DBScriptParentClass.py`) connects
-via `DBFactory.get_population_db_mongo()` to the working MongoDB Atlas instance. There is
-no sandboxed test DB. This factory uses population credentials and enables automatic index
-creation on connection, so even a method whose body only reads can create missing indexes.
+via `DBFactory.get_population_db_mongo()` to the target selected by `DEPLOYMENT_SETUP`.
+The code supports a separate test cluster, but actual isolation is unverified until the
+owner configures and checks it. This factory uses selected writer credentials and enables
+automatic index creation, so even a method whose body only reads can create indexes.
 Many populator `test_*` methods write persistent data or local output; inspect the exact
-method and its setup before running it. The app's `get_prod_db_mongo()` uses separate
-read-only credentials and disables automatic index creation.
+method and its setup before running it. The app's historically named `get_prod_db_mongo()`
+uses the selected target's reader and disables automatic index creation. Application writes
+require `EITZ_DB_READ_ONLY=false`; production writer connections also require typing
+`WRITE PRODUCTION`. The MongoDB user permissions are the actual security boundary.
 
 Rules of thumb:
 - Never run a populator script that writes without the user's explicit go-ahead for that
@@ -25,11 +28,12 @@ discovery. `test_populate_graph` is skipped because its body would drop all grap
 
 ## Backups
 
-`python -m backend_pipeline.data_pipeline.backup_scripts.BackupDB` (read-only) dumps every
-collection of every non-system DB to `<Paths.DB_BACKUPS_DIR>/<timestamp>/<db>/<collection>.bson`
-(`C:\ChatBlatt_data_files\backups`) plus a `README.md` in the timestamp folder - fill in its
-"What this backup includes" section by hand. Restore with `mongorestore`. Back up before any
-destructive/bulk run.
+`python -m backend_pipeline.data_pipeline.backup_scripts.BackupDB` uses the selected
+reader to archive all accessible non-system databases under `Paths.DB_BACKUPS_DIR`.
+The copy/restore tool backs up the destination automatically, but neither a dump nor a
+restore is atomic. Pause writers, secure the unencrypted backups, verify capacity and
+practice recovery. The complete commands and caveats are in
+[`../devops/02-database.md`](../devops/02-database.md).
 
 ## Testing DB logic without touching real data
 
@@ -42,6 +46,8 @@ db.dbs = {name: db.client[name] for name in {"Sources", "Graphs", "Faiss"}}
 db.run_in_transaction = lambda callback: callback()   # mongomock has no real transactions
 ```
 
+- For mock writes, set `EITZ_DB_READ_ONLY=false` in the throwaway test process only;
+  never use live credentials in that process.
 - `DBapiMongoDB` is a `@singleton` — this reconfigures the one process-wide instance, which
   is exactly what you want in a throwaway test script/process (never do this inside the
   actual running app).

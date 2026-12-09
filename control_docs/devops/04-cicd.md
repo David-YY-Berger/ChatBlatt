@@ -101,9 +101,8 @@ stores semantic FAISS and keyword BM25 indexes. Tanach and Babylonian Talmud are
 populated today; Talmud Yerushalmi, Midrash and Mishna are planned. The user intends
 to keep the Streamlit website, retire Railway and learn a full CI/CD release path.
 The Fly deployment workflow is being removed; the Railway-compatible Docker path
-should remain available. The owner plans to provide credentials for a separate
-testing database, but the Streamlit testing site currently shares the production
-database. Tests must first be inventoried and reviewed with the owner before
+should remain available. The code supports a separate Free testing cluster, but its
+provisioning and hosted isolation remain to be verified. Tests must first be inventoried and reviewed with the owner before
 execution or CI selection. The CI/CD pipeline and isolated staging described above
 are goals, not existing safeguards. Hosting MCP in the testing environment is
 desired but must be proven feasible. Avoid accidentally running population tests that

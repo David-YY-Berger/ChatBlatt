@@ -6,7 +6,8 @@ Source of truth: `backend_pipeline/data_pipeline/populator_scripts/*.py`,
 All populators are unittest-style classes (`DBParentClass` base) whose `test_*` methods are
 the entry points (run via `python -m unittest <module>.<class>.<test_method>`, or by clicking
 "Run" on one in an IDE, same as any other test). `DBParentClass.setUpClass` connects via
-`DBFactory.get_population_db_mongo()` with index creation enabled — see
+`DBFactory.get_population_db_mongo()` for the `DEPLOYMENT_SETUP` target with index
+creation enabled. It requires `EITZ_DB_READ_ONLY=false` and production confirmation — see
 `conventions/safety_and_testing.md` before running any
 of them.
 

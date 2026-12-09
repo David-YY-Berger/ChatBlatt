@@ -11,7 +11,7 @@ BASH = os.environ.get("TEST_BASH", "bash")
 
 
 class DeploymentProcessTests(unittest.TestCase):
-    def run_entrypoint(self, enabled=None):
+    def run_entrypoint(self, enabled=None, setup="railway_prod"):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             app = root / "app"
@@ -49,11 +49,21 @@ class DeploymentProcessTests(unittest.TestCase):
             stub(app / ".venv" / "bin" / "python", "mcp", 3)
             stub(bin_dir / "nginx", "nginx", 1)
             env = os.environ.copy()
+            for name in (
+                "DB_URI", "DB_READ_ONLY_USERNAME", "DB_READ_ONLY_PASSWORD",
+                "TEST_DB_URI", "TEST_DB_READ_ONLY_USERNAME", "TEST_DB_READ_ONLY_PASSWORD",
+            ):
+                env.pop(name, None)
             env.update({
-                "DB_READ_ONLY_USERNAME": "test",
-                "DB_READ_ONLY_PASSWORD": "test",
+                "DEPLOYMENT_SETUP": setup,
                 "PORT": "8080",
                 "PATH": str(bin_dir) + os.pathsep + env["PATH"],
+            })
+            prefix = "TEST_DB" if setup == "streamlit_testing" else "DB"
+            env.update({
+                f"{prefix}_URI": "mongodb+srv://example.invalid/",
+                f"{prefix}_READ_ONLY_USERNAME": "test",
+                f"{prefix}_READ_ONLY_PASSWORD": "test",
             })
             env.pop("MCP_ENABLED", None)
             if enabled is not None:
@@ -90,6 +100,17 @@ class DeploymentProcessTests(unittest.TestCase):
                 self.assertNotEqual(result.returncode, 0)
                 self.assertIn("MCP_ENABLED must be true or false", result.stderr)
                 self.assertEqual(started, [])
+
+    def test_testing_deployment_needs_only_test_reader(self):
+        result, started, _ = self.run_entrypoint("false", setup="streamlit_testing")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertCountEqual(started, ["streamlit", "nginx"])
+
+    def test_invalid_deployment_fails_before_starting_children(self):
+        result, started, _ = self.run_entrypoint("false", setup="invalid")
+        self.assertNotEqual(result.returncode, 0)
+        self.assertIn("Invalid DEPLOYMENT_SETUP", result.stderr)
+        self.assertEqual(started, [])
 
 
 if __name__ == "__main__":

@@ -4,7 +4,7 @@ Step-by-step runbook for merging duplicate **Person** entities via human-reviewe
 Design details / internals: `merge_entities.md`. Paths come from `backend/common/Paths.py`
 (`MERGE_REVIEW_DIR` = `ChatBlatt_data_files/merge_review/`).
 
-> There is no test DB - the apply step writes to the real DB. Take a backup first
+> The apply step writes to the selected DB; a test cluster is not isolated until verified. Take a backup first
 > (`Paths.DB_BACKUPS_DIR`) and read `conventions/safety_and_testing.md`. Identify and
 > preview methods inherit `DBParentClass`: their population DB connection can create
 > missing indexes even when their main operation only reads graph data.

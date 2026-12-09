@@ -1,8 +1,20 @@
 #!/usr/bin/env bash
 set -eu
 
-: "${DB_READ_ONLY_USERNAME:?Set the MongoDB read-only username}"
-: "${DB_READ_ONLY_PASSWORD:?Set the MongoDB read-only password}"
+: "${DEPLOYMENT_SETUP:?Set DEPLOYMENT_SETUP}"
+case "$DEPLOYMENT_SETUP" in
+    streamlit_prod|railway_prod)
+        : "${DB_URI:?Set DB_URI}"
+        : "${DB_READ_ONLY_USERNAME:?Set the MongoDB read-only username}"
+        : "${DB_READ_ONLY_PASSWORD:?Set the MongoDB read-only password}"
+        ;;
+    streamlit_testing)
+        : "${TEST_DB_URI:?Set TEST_DB_URI}"
+        : "${TEST_DB_READ_ONLY_USERNAME:?Set the test MongoDB read-only username}"
+        : "${TEST_DB_READ_ONLY_PASSWORD:?Set the test MongoDB read-only password}"
+        ;;
+    *) echo "Invalid DEPLOYMENT_SETUP" >&2; exit 1 ;;
+esac
 export EITZ_DB_READ_ONLY=true
 export PORT="${PORT:-8080}"
 MCP_ENABLED="${MCP_ENABLED-true}"

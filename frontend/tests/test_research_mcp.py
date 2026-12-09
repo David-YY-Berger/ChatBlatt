@@ -183,6 +183,8 @@ class ResearchMcpTests(unittest.TestCase):
         def secret(name):
             names.append(name)
             return {
+                "DEPLOYMENT_SETUP": "streamlit_prod",
+                "DB_URI": "mongodb+srv://prod.example.invalid/",
                 "DB_READ_ONLY_USERNAME": "reader",
                 "DB_READ_ONLY_PASSWORD": "password",
                 "DB_BT_USERNAME": "population",
@@ -193,7 +195,7 @@ class ResearchMcpTests(unittest.TestCase):
              patch("backend.db.DBFactory.get_secret", side_effect=secret), \
              patch("backend.db.DBFactory.DBapiMongoDB") as constructor:
             DBFactory.get_prod_db_mongo()
-        self.assertEqual(names, ["DB_READ_ONLY_USERNAME", "DB_READ_ONLY_PASSWORD"])
+        self.assertEqual(names, ["DEPLOYMENT_SETUP", "DB_URI", "DB_READ_ONLY_USERNAME", "DB_READ_ONLY_PASSWORD"])
         self.assertFalse(constructor.call_args.kwargs["ensure_indexes"])
 
         instance = DBapiMongoDB.__wrapped__(ensure_indexes=False)
@@ -209,6 +211,8 @@ class ResearchMcpTests(unittest.TestCase):
         def secret(name):
             names.append(name)
             return {
+                "DEPLOYMENT_SETUP": "streamlit_prod",
+                "DB_URI": "mongodb+srv://prod.example.invalid/",
                 "DB_READ_ONLY_USERNAME": "reader",
                 "DB_READ_ONLY_PASSWORD": "password",
                 "DB_BT_USERNAME": "population",
@@ -216,9 +220,11 @@ class ResearchMcpTests(unittest.TestCase):
             }[name]
 
         with patch("backend.db.DBFactory.get_secret", side_effect=secret), \
+             patch("backend.db.DBWriteGuard.get_secret", return_value="false"), \
+             patch("builtins.input", return_value="WRITE PRODUCTION"), \
              patch("backend.db.DBFactory.DBapiMongoDB") as constructor:
             DBFactory.get_population_db_mongo()
-        self.assertEqual(names, ["DB_BT_USERNAME", "DB_BT_PASSWORD"])
+        self.assertEqual(names, ["DEPLOYMENT_SETUP", "DB_URI", "DB_BT_USERNAME", "DB_BT_PASSWORD"])
         self.assertTrue(constructor.call_args.kwargs["ensure_indexes"])
 
     def test_protocol_errors_do_not_expose_backend_exception(self):

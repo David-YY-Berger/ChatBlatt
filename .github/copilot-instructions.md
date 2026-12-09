@@ -43,6 +43,7 @@ Don't re-derive context from scratch that's already written down there.
 
 ## Project-specific safety note
 
-This repo has no separate test database — every populator script writes to the one real
-working DB. See `control_docs/conventions/safety_and_testing.md` before running, or asking
-to run, anything that writes.
+The code can select production or a separate test cluster, but isolation is not verified
+until the owner configures and checks it. Populator scripts use the selected writer and
+can create indexes immediately. See `control_docs/conventions/safety_and_testing.md`
+before running, or asking to run, anything that writes.

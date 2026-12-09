@@ -44,7 +44,7 @@ govern how these docs get used and maintained.
 | Doc | Covers |
 |---|---|
 | [`conventions/paths.md`](conventions/paths.md) | Every path lives in `backend/common/Paths.py` - check/add there, never hardcode |
-| [`conventions/safety_and_testing.md`](conventions/safety_and_testing.md) | There is no separate test DB; how to test DB logic safely anyway |
+| [`conventions/safety_and_testing.md`](conventions/safety_and_testing.md) | Database target, write safeguards, backups, and isolated testing |
 | [`testing/README.md`](testing/README.md) | Test map, safe focused examples, and live/destructive test warnings |
 
 ## App, frontend, and search

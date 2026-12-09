@@ -1,8 +1,9 @@
 # Testing map and safety
 
 Tests are mixed with operational scripts. **Do not run repository-wide pytest or unittest
-discovery against this checkout without first auditing collection and setup.** There is no
-separate test database; see [`../conventions/safety_and_testing.md`](../conventions/safety_and_testing.md).
+discovery against this checkout without first auditing collection and setup.** A separate
+test target is supported but must be configured and verified; see
+[`../conventions/safety_and_testing.md`](../conventions/safety_and_testing.md).
 Inspect a selected test's setup, imports and side effects even when its filename says `test`.
 
 ## Choosing a test

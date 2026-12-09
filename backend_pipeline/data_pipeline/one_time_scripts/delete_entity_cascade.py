@@ -79,7 +79,8 @@ def main(entity_key: str = "", apply: bool = False) -> None:
     parser.add_argument("entity_key", nargs="?", default=entity_key, help="The entity's database key")
     parser.add_argument("--apply", action="store_true", help="Delete from the real database")
     args = parser.parse_args()
-    db = DBapiMongoDB(DBFactory.get_population_mongo_uri(), ensure_indexes=False)
+    uri = DBFactory.get_population_mongo_uri() if apply or args.apply else DBFactory.get_prod_mongo_uri()
+    db = DBapiMongoDB(uri, ensure_indexes=False)
     try:
         clean(db, args.entity_key, apply or args.apply)
     finally:

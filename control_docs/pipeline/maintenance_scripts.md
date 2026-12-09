@@ -7,7 +7,7 @@ inspect them again before each run, especially if locally edited.
 
 ## Safety first
 
-There is no isolated test database. Stop competing population jobs, inspect the exact
+The separate test target is not isolated until configured and verified. Stop competing population jobs, inspect the exact
 target and inputs, take a backup, preview where possible, and obtain explicit approval
 before a real write. A dry-run branch is not necessarily a read-only connection:
 `get_population_db_mongo()` enables automatic creation of missing Mongo indexes. It uses
@@ -38,7 +38,8 @@ setup may still create indexes as described above.
 
 For apply-capable modules, `--apply` enables the write; an operator may also set the
 script's `APPLY` variable. `delete_entity_cascade`
-and `remove_entity_family_relationships` construct the DB with index creation disabled.
+and `remove_entity_family_relationships` construct the DB with index creation disabled;
+their previews use the selected reader and applies use the selected writer.
 Inspect the script before assuming that any preview, retry, or operation is atomic.
 
 ## Exports, validation, and local files
@@ -53,10 +54,10 @@ Inspect the script before assuming that any preview, retry, or operation is atom
   also connects through the population factory. `validate_entity_relationships.py`
   contains a validation function for parent gender, conflicting family roles and
   reciprocal `studiedFrom`; its tests use supplied in-memory documents.
-- `backup_scripts/BackupDB.py` uses `mongodump` and population credentials to dump
-  non-system databases to a new timestamped directory under `Paths.DB_BACKUPS_DIR`.
-  It writes a local README for the operator to describe the backup. It does not use a
-  Mongo snapshot transaction; check the resulting backup before destructive work.
+- `backup_scripts/BackupDB.py` uses the selected reader to dump accessible non-system
+  databases. `TransferDB.py` copies or restores the three application databases with a
+  destination backup and explicit confirmation. See [`../devops/02-database.md`](../devops/02-database.md)
+  for prerequisites, consistency, recovery and the unverified live deployment.
 - `frontend/scripts/optimize_icons.py` is a local asset maintenance script. It writes
   optimized copies, skips up-to-date files and removes optimized image files without an
   original. See [`../frontend/overview.md`](../frontend/overview.md#icons).

@@ -50,6 +50,7 @@ class MaintenanceEntrypointTests(unittest.TestCase):
                 argv = ["script", "target"] + (["--apply"] if flag else [])
                 with patch("sys.argv", argv), \
                      patch.object(DBFactory, "get_population_mongo_uri", return_value="unused"), \
+                     patch.object(DBFactory, "get_prod_mongo_uri", return_value="unused"), \
                      patch("backend.db.DBapiMongoDB.DBapiMongoDB", return_value=db), \
                      contextlib.redirect_stdout(io.StringIO()):
                     runpy.run_path(str(SCRIPTS / "remove_entity_family_relationships.py"), run_name="__main__")
@@ -57,6 +58,7 @@ class MaintenanceEntrypointTests(unittest.TestCase):
 
         with patch("sys.argv", ["script", "--apply"]), \
              patch.object(DBFactory, "get_population_mongo_uri", return_value="unused"), \
+             patch.object(DBFactory, "get_prod_mongo_uri", return_value="unused"), \
              patch("backend.db.DBapiMongoDB.DBapiMongoDB", return_value=MagicMock()), \
              self.assertRaisesRegex(ValueError, "entity key"):
             runpy.run_path(str(SCRIPTS / "remove_entity_family_relationships.py"), run_name="__main__")

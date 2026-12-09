@@ -1,7 +1,7 @@
 # Part 1 — Environments and release basics
 
 [Contents](README.md) · **Prerequisites:** none · **Effort:** 3–6 hours for
-design and a first release checklist; implementation is separate · **Cost:** $0
+design and a first release checklist · **Cost:** $0
 
 ## The idea
 
@@ -25,9 +25,9 @@ reduces “works on my machine” surprises.
 | Staging, optional | Existing Streamlit testing site or local | Separate staging deployment or synthetic fixture | Distinct read-only credentials; analytics disabled |
 | Production | Streamlit Community Cloud | Explicitly selected production Mongo | Production read-only credential; own base URL/analytics |
 
-Today the testing site is a separate UI deployment but shares the production Mongo
-target. The owner plans to provide credentials for a completely separate testing
-database. Do not call staging isolated until the target, permissions and app
+The code now selects the target using `DEPLOYMENT_SETUP`; the separate Free testing
+cluster and hosted configuration still need owner setup and verification. Do not call
+staging isolated until the target, permissions and app
 configuration have been verified. Its banner and analytics opt-out are useful, not
 safety boundaries. Local staging remains a $0 fallback, but cannot validate the
 hosted provider's network, secrets or runtime.
@@ -43,10 +43,9 @@ hosted provider's network, secrets or runtime.
    actual branch settings: merging to an auto-deployed production branch **is** a
    release. Add branch protection or another verified mechanism so failed checks
    cannot release; do not claim a CI gate unless deployment really waits for it.
-3. Design a required, validated environment setting and explicit Mongo connection
-   selection. Missing or unknown settings should fail clearly, never silently select
-   production. Keep separate secrets on each deployment. Part 2 covers the singleton,
-   authentication, and preventing wrong-target writes.
+3. Configure and verify the required, validated `DEPLOYMENT_SETUP` and target-specific
+   connection settings on each deployment. Missing or unknown settings fail rather than
+   selecting production. Part 2 covers the singleton, authentication and write guards.
 4. Configure the correct base URL for each deployment; verify shareable links,
    browser analytics and testing-site suppression. A URL flag is not an auth system.
 5. Document a release: record the tested commit, validate staging, promote, verify
@@ -103,8 +102,7 @@ holds passages, `Graphs` holds entities, relationships and passage metadata, and
 Tanach and Babylonian Talmud; Talmud Yerushalmi, Midrash and Mishna are planned.
 The user intends to retain the public Streamlit website and retire Railway while
 preserving a way to restore its Docker deployment. The existing Streamlit testing
-site currently points to the production database; the owner plans to provide
-credentials for a separate testing database, which must be verified before it is
-called isolated. The desired MCP target is the testing environment, subject to
+site previously pointed to production; the code now supports a separate Free test
+cluster, which must be provisioned and verified before it is called isolated. The desired MCP target is the testing environment, subject to
 technical feasibility and verification. A gated CI/CD release process is a learning
 goal, not an existing feature.

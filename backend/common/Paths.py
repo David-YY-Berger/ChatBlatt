@@ -56,6 +56,30 @@ MERGE_REVIEW_DIR = os.path.join(os.path.dirname(REAL_DATA_DIR), "merge_review")
 DB_BACKUPS_DIR = os.path.join(os.path.dirname(PROJECT_ROOT_DIR), "ChatBlatt_data_files", "backups")
 
 
+def get_db_backup_dir(stamp: str) -> str:
+    return os.path.join(DB_BACKUPS_DIR, stamp)
+
+
+def get_db_backup_archive(backup_dir: str, db_name: str) -> str:
+    return os.path.join(backup_dir, f"{db_name}.archive.gz")
+
+
+def get_db_backup_manifest(backup_dir: str) -> str:
+    return os.path.join(backup_dir, "manifest.json")
+
+
+def get_db_backup_readme(backup_dir: str) -> str:
+    return os.path.join(backup_dir, "README.md")
+
+
+def get_db_backup_legacy_database(backup_dir: str, db_name: str) -> str:
+    return os.path.join(backup_dir, db_name)
+
+
+def get_mongo_tool_config(temp_dir: str) -> str:
+    return os.path.join(temp_dir, "config.yaml")
+
+
 def get_entity_rel_graph_output_dir(book_database_name: str) -> str:
     """Per-book output dir for DBPopulateEntityRelGraph's phase 1/2 JSON+TXT files."""
     return os.path.join(ENTITY_REL_GRAPH_REAL_DATA_DIR, book_database_name.lower())

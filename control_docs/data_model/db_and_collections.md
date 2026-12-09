@@ -35,8 +35,9 @@ Singleton (`@singleton`) composed from mixins in `backend/db/mongo_parts/`:
 | `SimilarityIndexMongoMixin` | FAISS/BM25 GridFS storage |
 | `SelectOptionMongoMixin` | dropdown/filter option lists for the UI |
 
-`get_collection(collection)` returns a plain pymongo `Collection`, or a
-`_SessionBoundCollection` (auto session-binding wrapper) while a transaction is active.
+`get_collection(collection)` wraps pymongo collection writes with the database write
+guard, and additionally binds sessions inside a transaction. GridFS writes are guarded
+in the similarity mixin. See `devops/02-database.md` for target selection and limits.
 
 ## MongoDB indexes for application reads
 
@@ -88,9 +89,9 @@ python -m backend_pipeline.data_pipeline.one_time_scripts.create_application_rea
 python -m backend_pipeline.data_pipeline.one_time_scripts.create_application_read_indexes --apply
 ```
 
-The first command is read-only and uses `DB_READ_ONLY_USERNAME` /
-`DB_READ_ONLY_PASSWORD`; the second uses `DB_BT_USERNAME` / `DB_BT_PASSWORD` and
-requires index-creation privileges. Alternatively, set `APPLY = True` at the bottom of
+The first command uses the selected target's reader; the second uses its writer, requires
+`EITZ_DB_READ_ONLY=false` and index-creation privileges, and prompts for production.
+Alternatively, set `APPLY = True` at the bottom of
 the script before running it, including from an IDE. It skips an existing compatible key-leading index,
 refuses missing collections or conflicting index definitions, and never drops indexes
 or changes documents. Re-running is safe. An error after one creation can leave a
@@ -110,8 +111,8 @@ for representative source-key reads to verify actual usage and space.
 - Nested transactions raise `RuntimeError`.
 - Atlas default `transactionLifetimeLimitSeconds` = 60s, not configurable on shared tiers —
   keep each transaction small (one source, one entry, or a small batch).
-- **There is no test DB** — see `conventions/safety_and_testing.md` before running anything
-  that writes.
+- A separate test target must be configured and verified — see
+  `conventions/safety_and_testing.md` before running anything that writes.
 
 ## Key API methods
 

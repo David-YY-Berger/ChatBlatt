@@ -44,8 +44,8 @@ must be measured, not assumed small.
 4. Optionally add a Compose file with app + Mongo and a **named local development
    volume**, plus the synthetic fixture from Part 2. Inside the app container,
    `localhost` means the app container, not the database container: use the Compose
-   service name. Adapt target config rather than assuming the hardcoded Atlas URI
-   works. Restrict any published database port to loopback; configure authentication
+   service name in the selected non-production `TEST_DB_URI`. Restrict any published
+   database port to loopback; configure authentication
    or keep the disposable DB inaccessible beyond the local network.
 5. Verify readiness, not just container existence: inspect logs without credentials,
    open Streamlit, run a real fixture-backed search, restart the app and demonstrate

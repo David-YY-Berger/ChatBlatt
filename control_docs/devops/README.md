@@ -1,6 +1,6 @@
 # DevOps learning roadmap for ChatBlatt
 
-This is a **plan, not implemented infrastructure**. Pick individual modules or follow
+This is a **learning roadmap, not a claim of provisioned infrastructure**. Pick individual modules or follow
 the suggested path; you do not need Kubernetes, AWS, or a pipeline redesign to make the
 Streamlit app safer. Exercises focus on the app, not data population. Any future database
 population or restore is a separate, explicitly authorized operation.
@@ -32,16 +32,16 @@ A module marked as dependent on another can still be read independently.
   feasibility task: the standalone Streamlit Community Cloud entrypoint does not
   itself expose the existing `/mcp` endpoint. Do not claim MCP is hosted there until
   it is implemented and verified.
-- The owner plans to provide credentials for a completely separate testing
-  database. Until its target, permissions and app configuration are verified, the
+- Use a separate Atlas Free project and cluster for testing. The code supports this,
+  but until its target, permissions and app configuration are verified, the
   current testing site remains **not isolated**; never substitute production.
 - Learn CI/CD progressively, including a real release gate even if it is more than
   the app strictly needs. Keep the work strictly $0. Before selecting or running CI
   tests, prepare an organized inventory of existing tests, risks and candidates for
   the owner's review.
-- The existing manual database backup process is acceptable. Document and verify
-  that process and practice restore only on a disposable target; do not assume an
-  automatic or provider backup exists.
+- The manual backup process remains available; copy/restore now also creates a local
+  destination backup before replacement. Practice recovery on a disposable target;
+  do not assume an automatic provider backup exists.
 - Include local Kubernetes and cloud/IaC learning where useful, but keep exercises
   local or conceptual unless a separate no-charge boundary is proven.
 
@@ -64,12 +64,12 @@ A module marked as dependent on another can still be read independently.
   deployment**, not three independent servers. `Faiss` contains both FAISS and BM25
   GridFS data. Current source data is Tanach and Babylonian Talmud; later additions
   change capacity, compatibility, and search testing requirements.
-- A Streamlit testing site exists and suppresses analytics, but it currently shares
-  the production database. A separate testing database is planned; a different
+- A Streamlit testing site exists and suppresses analytics. A separate Free cluster
+  must be provisioned and verified before it is data-isolated; a different
   hostname or `admin=true` is not database isolation or access control.
-- `DBFactory` hardcodes the Atlas host; app calls use `get_prod_db_mongo()` and a
-  process-wide `DBapiMongoDB` singleton. Simply supplying different credentials or
-  a different site URL does not select a different database server.
+- `DBFactory` selects `DB_URI` or `TEST_DB_URI` using the required deployment setting;
+  app calls use the historically named `get_prod_db_mongo()` and a process-wide
+  `DBapiMongoDB` singleton. Restart processes after changing targets.
 - The repository has a Dockerfile for Railway's nginx + Streamlit + optional MCP
   setup and frontend unit tests. The Fly deployment workflow was present and GitHub
   reported it active; its latest run failed. It is being removed by this plan, not

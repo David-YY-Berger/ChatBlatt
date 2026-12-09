@@ -13,6 +13,7 @@ from backend.common.Decorators import singleton
 from backend.db.Collections import CollectionObjs, Collection
 from backend.db.DBConstants import DBFields
 from backend.db.DBapiInterface import DBapiInterface
+from backend.db.DBWriteGuard import require_database_writes
 from backend.db.mongo_parts.entity_mixin import EntityMongoMixin
 from backend.db.mongo_parts.genealogy_mixin import GenealogyMongoMixin
 from backend.db.mongo_parts.relationship_mixin import RelationshipMongoMixin
@@ -29,6 +30,34 @@ _TRANSACTIONAL_COLLECTION_METHODS = frozenset({
     "insert_one", "insert_many", "update_one", "update_many", "replace_one",
     "delete_one", "delete_many", "bulk_write", "count_documents", "distinct", "aggregate",
 })
+_WRITE_COLLECTION_METHODS = frozenset({
+    "insert_one", "insert_many", "update_one", "update_many", "replace_one",
+    "delete_one", "delete_many", "bulk_write", "find_one_and_delete",
+    "find_one_and_replace", "find_one_and_update", "create_index", "create_indexes",
+    "drop_index", "drop_indexes", "drop", "rename",
+})
+
+
+class _GuardedCollection:
+    def __init__(self, collection):
+        self._collection = collection
+
+    def __getattr__(self, name):
+        attr = getattr(self._collection, name)
+        if name in _WRITE_COLLECTION_METHODS:
+            @functools.wraps(attr)
+            def guarded(*args, **kwargs):
+                require_database_writes()
+                return attr(*args, **kwargs)
+            return guarded
+        if name == "aggregate":
+            @functools.wraps(attr)
+            def aggregate(pipeline, *args, **kwargs):
+                if any("$out" in stage or "$merge" in stage for stage in pipeline):
+                    require_database_writes()
+                return attr(pipeline, *args, **kwargs)
+            return aggregate
+        return attr
 
 
 class _SessionBoundCollection:
@@ -72,7 +101,7 @@ class DBapiMongoDB(
         db = self.dbs.get(collection.db_name)
         if db is None:
             raise ValueError(f"Database {collection.db_name} not found")
-        mongo_collection = db[collection.name]
+        mongo_collection = _GuardedCollection(db[collection.name])
         session = getattr(self._transaction, "session", None)
         return mongo_collection if session is None else _SessionBoundCollection(mongo_collection, session)
 

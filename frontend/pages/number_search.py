@@ -21,7 +21,7 @@ import streamlit.components.v1 as st_components
 from translations1 import enum_text, get_text, is_rtl
 from system_common.SystemFunctions import get_secret
 
-_DEBUG_FE = get_secret("PRINT_DEBUG_LOGS_FE").strip().lower() == "true"
+_DEBUG_FE = (get_secret("PRINT_DEBUG_LOGS_FE") or "").strip().lower() == "true"
 
 from backend.app.controllers.number_search_controller import (
     NumberSearchController,

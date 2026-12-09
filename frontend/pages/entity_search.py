@@ -40,7 +40,7 @@ from system_common.Constants import (
     PAGE_FAMILY_TREE, PAGE_PLACES_VISITED,
 )
 
-_DEBUG_FE = get_secret("PRINT_DEBUG_LOGS_FE").strip().lower() == "true"
+_DEBUG_FE = (get_secret("PRINT_DEBUG_LOGS_FE") or "").strip().lower() == "true"
 SYMBOLS_WARNING_SHOWN_KEY = "symbols_warning_shown"
 
 

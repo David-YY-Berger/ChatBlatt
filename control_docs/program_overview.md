@@ -137,8 +137,9 @@ Deployment, database permissions, and MCP scope are described in [`app/mcp.md`](
 | `research_mcp.py` | Read-only MCP server entrypoint |
 | `control_docs/` | Architecture and implementation guides |
 
-Population scripts use write-capable database credentials; the deployed application and
-MCP use read-only credentials. There is no separate test database, so check
+Population scripts use the writer credentials for the selected deployment; the app and
+MCP use its reader credentials. The code supports a separate test cluster, but it is not
+isolated until the owner configures and verifies it. Check
 [`conventions/safety_and_testing.md`](conventions/safety_and_testing.md) before running
 database-writing code. Pipeline JSON/TXT output, merge-review files, and database backups
 are kept in `ChatBlatt_data_files`, not alongside the application code.
